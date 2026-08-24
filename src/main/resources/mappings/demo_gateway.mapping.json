@@ -1,0 +1,13 @@
+{
+  "mappings": {
+    "Gateway_Txn_ID":   { "canonical_field": "payment_id", "transform": "none" },
+    "Order_Ref_ID":     { "canonical_field": "order_id", "transform": "none" },
+    "Processed_Amount": { "canonical_field": "gross_amount", "transform": "rupees_to_paise" },
+    "Gateway_Fee":      { "canonical_field": "mdr_fee", "transform": "rupees_to_paise" },
+    "Settled_Amount":   { "canonical_field": "net_amount", "transform": "rupees_to_paise" },
+    "Gateway_Status":   { "canonical_field": "status", "transform": "status_normalize",
+                          "value_map": { "CAPTURED": "CAPTURED", "FAILED": "FAILED", "REFUNDED": "REFUNDED", "PENDING": "PENDING" } },
+    "Timestamp":        { "canonical_field": "transaction_date", "transform": "parse_date", "format": "yyyy-MM-dd HH:mm:ss" },
+    "Payment_Method":   { "canonical_field": "payment_method", "transform": "payment_method_normalize" }
+  }
+}

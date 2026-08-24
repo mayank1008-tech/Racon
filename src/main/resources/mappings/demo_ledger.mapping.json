@@ -1,0 +1,11 @@
+{
+  "mappings": {
+    "Internal_Txn_ID": { "canonical_field": "order_id", "transform": "none" },
+    "Expected_Amount": { "canonical_field": "gross_amount", "transform": "rupees_to_paise" },
+    "Internal_Status": { "canonical_field": "status", "transform": "status_normalize",
+                         "value_map": { "SUCCESS": "CAPTURED", "PENDING": "PENDING", "FAILED": "FAILED", "REFUNDED": "REFUNDED" } },
+    "Timestamp":       { "canonical_field": "transaction_date", "transform": "parse_date", "format": "yyyy-MM-dd HH:mm:ss" },
+    "Currency":        { "canonical_field": "currency", "transform": "none" },
+    "Gateway_Reference_ID": { "canonical_field": "payment_id", "transform": "none" }
+  }
+}
