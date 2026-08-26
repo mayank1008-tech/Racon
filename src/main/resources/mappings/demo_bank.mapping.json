@@ -1,0 +1,9 @@
+{
+  "mappings": {
+    "Txn_ID": {"canonical_field": "order_id", "transform": "none"},
+    "Value_Date": {"canonical_field": "transaction_date", "transform": "parse_date", "format": "yyyy-MM-dd"},
+    "Narration": {"canonical_field": "description", "transform": "none"},
+    "Cheque_Ref": {"canonical_field": "utr", "transform": "none"},
+    "Credit": {"canonical_field": "gross_amount", "transform": "rupees_to_paise"}
+  }
+}

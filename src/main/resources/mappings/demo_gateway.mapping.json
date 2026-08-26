@@ -1,13 +1,20 @@
 {
   "mappings": {
-    "Gateway_Txn_ID":   { "canonical_field": "payment_id", "transform": "none" },
-    "Order_Ref_ID":     { "canonical_field": "order_id", "transform": "none" },
-    "Processed_Amount": { "canonical_field": "gross_amount", "transform": "rupees_to_paise" },
-    "Gateway_Fee":      { "canonical_field": "mdr_fee", "transform": "rupees_to_paise" },
-    "Settled_Amount":   { "canonical_field": "net_amount", "transform": "rupees_to_paise" },
-    "Gateway_Status":   { "canonical_field": "status", "transform": "status_normalize",
-                          "value_map": { "CAPTURED": "CAPTURED", "FAILED": "FAILED", "REFUNDED": "REFUNDED", "PENDING": "PENDING" } },
-    "Timestamp":        { "canonical_field": "transaction_date", "transform": "parse_date", "format": "yyyy-MM-dd HH:mm:ss" },
-    "Payment_Method":   { "canonical_field": "payment_method", "transform": "payment_method_normalize" }
+    "txn_id": {"canonical_field": "payment_id", "transform": "none"},
+    "client_order_id": {"canonical_field": "order_id", "transform": "none"},
+    "txn_category": {"canonical_field": "transaction_type", "transform": "transaction_type_normalize", "value_map": {"PAYMENT": "PAYMENT", "REFUND": "REFUND"}},
+    "datetime_ist": {"canonical_field": "transaction_date", "transform": "parse_date", "format": "dd/MM/yyyy HH:mm:ss"},
+    "gross_amt": {"canonical_field": "gross_amount", "transform": "rupees_to_paise"},
+    "mdr_fee": {"canonical_field": "mdr_fee", "transform": "rupees_to_paise"},
+    "gst_18": {"canonical_field": "gst_on_mdr", "transform": "rupees_to_paise"},
+    "tds_1": {"canonical_field": "tds_deducted", "transform": "rupees_to_paise"},
+    "net_settled": {"canonical_field": "net_amount", "transform": "rupees_to_paise"},
+    "pay_method": {"canonical_field": "payment_method", "transform": "payment_method_normalize"},
+    "txn_status": {"canonical_field": "status", "transform": "status_normalize", "value_map": {"CAPTURED": "CAPTURED", "FAILED": "FAILED", "REFUNDED": "REFUNDED"}},
+    "batch_no": {"canonical_field": "settlement_id", "transform": "none"},
+    "batch_date": {"canonical_field": "settlement_date", "transform": "parse_date", "format": "yyyy-MM-dd"},
+    "bank_ref_no": {"canonical_field": "utr", "transform": "none"},
+    "parent_txn_id": {"canonical_field": "reference_payment_id", "transform": "none"},
+    "remarks": {"canonical_field": "description", "transform": "none"}
   }
 }

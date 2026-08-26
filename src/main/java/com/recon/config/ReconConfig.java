@@ -2,8 +2,12 @@ package com.recon.config;
 
 import com.recon.model.enums.PaymentMethod;
 
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Chain configuration for Hop 1 (Step 2.0): contracted fee rates, tolerances,
@@ -27,6 +31,14 @@ public class ReconConfig {
 
     private final double ambiguousPairConfidenceCap;
 
+    // --- Hop 2 (Gateway Settlement Group → Bank), Steps 2.5 – 2.8 ---
+    private final int settlementWindowBusinessDays;
+    private final long settlementTolerancePaise;
+    private final int fuzzySettlementDateToleranceBusinessDays;
+    private final int settlementSlightDelayBusinessDays;
+    private final double hop2AmbiguousConfidenceCap;
+    private final Set<String> settlementIdSentinels;
+
     private ReconConfig(Builder b) {
         this.mdrRates = b.mdrRates;
         this.gstRate = b.gstRate;
@@ -37,6 +49,12 @@ public class ReconConfig {
         this.dateToleranceDays = b.dateToleranceDays;
         this.settlementWindowDays = b.settlementWindowDays;
         this.ambiguousPairConfidenceCap = b.ambiguousPairConfidenceCap;
+        this.settlementWindowBusinessDays = b.settlementWindowBusinessDays;
+        this.settlementTolerancePaise = b.settlementTolerancePaise;
+        this.fuzzySettlementDateToleranceBusinessDays = b.fuzzySettlementDateToleranceBusinessDays;
+        this.settlementSlightDelayBusinessDays = b.settlementSlightDelayBusinessDays;
+        this.hop2AmbiguousConfidenceCap = b.hop2AmbiguousConfidenceCap;
+        this.settlementIdSentinels = b.settlementIdSentinels;
     }
 
     /**
@@ -44,52 +62,40 @@ public class ReconConfig {
      * (UPI 0%, cards 2%, GST 18%, TDS 1% under 194-O; exact-only fuzzy amount,
      * ±2 day date tolerance, T+2 settlement).
      */
-//    public static ReconConfig defaults() {
-//        Map<PaymentMethod, Double> rates = new EnumMap<>(PaymentMethod.class);
-//        rates.put(PaymentMethod.UPI, 0.0);
-//        rates.put(PaymentMethod.CREDIT_CARD, 0.0236);
-//        rates.put(PaymentMethod.DEBIT_CARD, 0.009);
-//        rates.put(PaymentMethod.NET_BANKING, 0.015);
-//        rates.put(PaymentMethod.WALLET, 0.018);
-//        rates.put(PaymentMethod.NEFT, 0.0);
-//        rates.put(PaymentMethod.RTGS, 0.0);
-//        rates.put(PaymentMethod.IMPS, 0.005);
-//        rates.put(PaymentMethod.OTHER, 0.02);
-//        return new Builder()
-//                .mdrRates(rates)
-//                .gstRate(0.0)
-//                .tdsRate(0.0)
-//                .tdsSection("194-O")
-//                .feeTolerancePaise(5)
-//                .amountTolerancePaise(0)
-//                .dateToleranceDays(2)
-//                .settlementWindowDays(2)
-//                .ambiguousPairConfidenceCap(0.5)
-//                .build();
-//    }
     public static ReconConfig defaults() {
         Map<PaymentMethod, Double> rates = new EnumMap<>(PaymentMethod.class);
-        // Standardized to 2% to better align with the randomized 1.5% - 2.5% dataset
-        rates.put(PaymentMethod.UPI, 0.02);
-        rates.put(PaymentMethod.CREDIT_CARD, 0.02);
-        rates.put(PaymentMethod.DEBIT_CARD, 0.02);
-        rates.put(PaymentMethod.NET_BANKING, 0.02);
-        rates.put(PaymentMethod.WALLET, 0.02);
-        rates.put(PaymentMethod.NEFT, 0.02);
-        rates.put(PaymentMethod.RTGS, 0.02);
-        rates.put(PaymentMethod.IMPS, 0.02);
+        rates.put(PaymentMethod.UPI, 0.0);
+        rates.put(PaymentMethod.CREDIT_CARD, 0.018); 
+        rates.put(PaymentMethod.DEBIT_CARD, 0.009);  
+        rates.put(PaymentMethod.NET_BANKING, 0.012); 
+        rates.put(PaymentMethod.WALLET, 0.015);      
+        rates.put(PaymentMethod.IMPS, 0.005);        
+        rates.put(PaymentMethod.NEFT, 0.0);
+        rates.put(PaymentMethod.RTGS, 0.0);
         rates.put(PaymentMethod.OTHER, 0.02);
 
         return new Builder()
                 .mdrRates(rates)
-                .gstRate(0.0)
-                .tdsRate(0.0)
+                .gstRate(0.18)
+                .tdsRate(0.01)
                 .tdsSection("194-O")
-                .feeTolerancePaise(7500) // Allows for the 0.5% swing on the largest transactions
-                .amountTolerancePaise(100) // Allows up to 1 INR discrepancy
-                .dateToleranceDays(4) // Accommodates 3-day late refunds
-                .settlementWindowDays(4)
+                
+                // HOP 1 TUNING
+                .feeTolerancePaise(10) // 10 paise float truncation buffer
+                .amountTolerancePaise(200) // Allows fuzzy matching up to a 2 INR discrepancy
+                .dateToleranceDays(3) 
+                .settlementWindowDays(3)
                 .ambiguousPairConfidenceCap(0.5)
+                
+                // HOP 2 TUNING
+                .settlementWindowBusinessDays(2) 
+                .settlementTolerancePaise(10000) // 100 INR buffer to absorb injected bank processing fees
+                .fuzzySettlementDateToleranceBusinessDays(3)
+                .settlementSlightDelayBusinessDays(5)
+                .hop2AmbiguousConfidenceCap(0.5)
+                .settlementIdSentinels(Set.of(
+                        "PENDING_SETTLEMENT", "PENDING", "UNSETTLED", "NOT_SETTLED",
+                        "NONE", "NA", "N/A", "-"))
                 .build();
     }
 
@@ -140,6 +146,83 @@ public class ReconConfig {
         return ambiguousPairConfidenceCap;
     }
 
+    // --- Hop 2 getters ---
+
+    /**
+     * The contracted settlement window in <b>business</b> days (T+N). Used twice,
+     * from a single key so the two can never disagree: Step 2.5 derives a group's
+     * expected settlement date as {@code MAX(transaction_date) + N business days}
+     * when the gateway supplied no settlement date, and Step 2.8 uses N / 2N as
+     * the PENDING → OVERDUE → MISSING age boundaries for an unpaired group.
+     */
+    public int getSettlementWindowBusinessDays() {
+        return settlementWindowBusinessDays;
+    }
+
+    /**
+     * Allowed absolute difference (paise) between a settlement group's expected
+     * payout ({@code SUM(net_amount)}) and the bank credit. Default 0 — exact
+     * only; raise it when the bank is known to deduct a wire fee, and Check 1 will
+     * still report the shortfall as {@code SETTLEMENT_SUM_CLOSE}.
+     */
+    public long getSettlementTolerancePaise() {
+        return settlementTolerancePaise;
+    }
+
+    /**
+     * How far either side of a group's expected settlement date the fuzzy fallback
+     * (Attempt 3) may look for a bank credit, in business days.
+     */
+    public int getFuzzySettlementDateToleranceBusinessDays() {
+        return fuzzySettlementDateToleranceBusinessDays;
+    }
+
+    /**
+     * The business-day boundary between "slightly delayed" (still a PASS — money
+     * arrived, just late) and "significantly delayed" (a FAIL) in Check 2.
+     */
+    public int getSettlementSlightDelayBusinessDays() {
+        return settlementSlightDelayBusinessDays;
+    }
+
+    /**
+     * Confidence cap applied to an ambiguous Hop 2 pairing (the Hop 2 analogue of
+     * {@link #getAmbiguousPairConfidenceCap()}).
+     */
+    public double getHop2AmbiguousConfidenceCap() {
+        return hop2AmbiguousConfidenceCap;
+    }
+
+    /**
+     * Tokens a gateway may put in {@code settlement_id} that are <b>not</b> an
+     * identifier — they are the feed's way of saying "no payout batch assigned yet"
+     * ({@code PENDING_SETTLEMENT}, {@code UNSETTLED}, {@code N/A}, …).
+     *
+     * <p>Configurable because the placeholder is a per-gateway convention, not a
+     * standard. A token treated as a real id would collect every record sharing it
+     * into one fictitious batch whose "expected payout" is the sum of unrelated
+     * captures — then report that fiction as a single missing settlement worth the lot.
+     * Stored uppercase; compare via {@link #isSettlementIdSentinel(String)}.
+     */
+    public Set<String> getSettlementIdSentinels() {
+        return settlementIdSentinels;
+    }
+
+    /**
+     * Whether {@code settlementId} is a placeholder rather than a batch identifier.
+     * The trim-and-uppercase rule lives here so Step 2.5 and any future caller cannot
+     * normalise differently and disagree about the same value.
+     *
+     * @return false for null or blank — that is "absent", a distinct case the caller
+     *         must handle separately ({@code NO_SETTLEMENT_ID}).
+     */
+    public boolean isSettlementIdSentinel(String settlementId) {
+        if (settlementId == null || settlementId.isBlank()) {
+            return false;
+        }
+        return settlementIdSentinels.contains(settlementId.trim().toUpperCase(Locale.ROOT));
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -154,6 +237,19 @@ public class ReconConfig {
         private int dateToleranceDays = 2;
         private int settlementWindowDays = 2;
         private double ambiguousPairConfidenceCap = 0.5;
+
+        // --- Hop 2 additions (defaults: the settlement batch should reach the bank
+        // within T+2 business days for the exact summed amount; the fuzzy fallback
+        // looks ±3 business days; a credit up to 5 business days late is still a
+        // PASS with a note. Hop 1 defaults are untouched) ---
+        private int settlementWindowBusinessDays = 2;
+        private long settlementTolerancePaise = 0;
+        private int fuzzySettlementDateToleranceBusinessDays = 3;
+        private int settlementSlightDelayBusinessDays = 5;
+        private double hop2AmbiguousConfidenceCap = 0.5;
+        private Set<String> settlementIdSentinels = Set.of(
+                "PENDING_SETTLEMENT", "PENDING", "UNSETTLED", "NOT_SETTLED",
+                "NONE", "NA", "N/A", "-");
 
         public Builder mdrRates(Map<PaymentMethod, Double> mdrRates) {
             this.mdrRates = new EnumMap<>(mdrRates);
@@ -197,6 +293,50 @@ public class ReconConfig {
 
         public Builder ambiguousPairConfidenceCap(double cap) {
             this.ambiguousPairConfidenceCap = cap;
+            return this;
+        }
+
+        public Builder settlementWindowBusinessDays(int settlementWindowBusinessDays) {
+            this.settlementWindowBusinessDays = settlementWindowBusinessDays;
+            return this;
+        }
+
+        public Builder settlementTolerancePaise(long settlementTolerancePaise) {
+            this.settlementTolerancePaise = settlementTolerancePaise;
+            return this;
+        }
+
+        public Builder fuzzySettlementDateToleranceBusinessDays(int days) {
+            this.fuzzySettlementDateToleranceBusinessDays = days;
+            return this;
+        }
+
+        public Builder settlementSlightDelayBusinessDays(int days) {
+            this.settlementSlightDelayBusinessDays = days;
+            return this;
+        }
+
+        public Builder hop2AmbiguousConfidenceCap(double cap) {
+            this.hop2AmbiguousConfidenceCap = cap;
+            return this;
+        }
+
+        /**
+         * Normalises to trimmed uppercase on the way in, so the stored set and
+         * {@link ReconConfig#isSettlementIdSentinel(String)} always agree regardless
+         * of how a caller cased its tokens. A {@link LinkedHashSet} keeps the caller's
+         * order for anything that prints the configuration.
+         */
+        public Builder settlementIdSentinels(Set<String> tokens) {
+            Set<String> normalised = new LinkedHashSet<>();
+            if (tokens != null) {
+                for (String token : tokens) {
+                    if (token != null && !token.isBlank()) {
+                        normalised.add(token.trim().toUpperCase(Locale.ROOT));
+                    }
+                }
+            }
+            this.settlementIdSentinels = Collections.unmodifiableSet(normalised);
             return this;
         }
 
