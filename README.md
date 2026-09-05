@@ -33,7 +33,7 @@ The definitive, exhaustive guide to how this system works is available in the `d
 By default, the application boots an embedded Tomcat server hosting the REST API and the browser UI.
 
 ```bash
-# Build the project and run all tests
+# Build the project
 mvn clean package
 
 # Run the web application
