@@ -1,97 +1,77 @@
-# Multi-Source Payment Reconciliation Agent — Phase 1 + Hop 1
+# Multi-Source Payment Reconciliation Agent
 
-A deterministic, batch payment-reconciliation pipeline for the Razorpay AI Buildathon
-(Track 04: AI Finance Controller). This module implements **Phase 1 (Ingest & Normalize)**
-and **Hop 1 of Phase 2 (Ledger → Gateway matching)** up to and including Hop 1 status
-assignment. Hop 2, the AI review layer, and reporting/ground-truth phases are intentionally
-out of scope for this build.
+A deterministic, batch payment-reconciliation agent built for the Razorpay AI Buildathon (Track 04: AI Finance Controller).
 
-## What it does
+This repository contains the **complete, end-to-end system**, implementing all four phases of the reconciliation pipeline:
+1. **Phase 1 (Ingest & Normalize):** Parses Ledger, Gateway, and Bank feeds (CSV, JSON, XLSX), maps them to a canonical schema, and indexes them.
+2. **Phase 2 (Deterministic Matching):** 
+   - **Hop 1 (Ledger → Gateway):** 1:1 transaction matching using tiered heuristics (exact key, fuzzy amount/date, text similarity) and 6 validation checks.
+   - **Hop 2 (Gateway → Bank):** Many:1 batch settlement matching, mapping aggregated gateway captures to consolidated bank statement credits, with 4 validation checks.
+3. **Phase 3 (AI Advisory Layer):** Uses Gemini (via `gemini-3.1-flash-lite`) to review exceptions, calculate financial impact, and provide human-readable root cause analysis and resolution steps.
+4. **Phase 4 (API & UI):** A Spring Boot REST API and a zero-build vanilla JS web dashboard to upload feeds, run the pipeline, and explore the results interactively.
 
-Takes an internal ledger export and a payment-gateway export, normalizes both into a single
-canonical schema, then runs a chained deterministic pipeline:
+---
 
-1. **Ingest & Normalize** — parse CSV/JSON, map columns to a canonical schema, convert money
-   to integer paise, normalize statuses / methods / types.
-2. **Pre-match validation** — duplicate / sign / date-sanity checks, key-coverage report,
-   amount-frequency distribution (per source).
-3. **Pool + indexing** — deterministic `LinkedHashMap` indexes, date-sorted list, amount
-   frequency map.
-4. **Refund linking** — link refund/chargeback rows to their parent capture within a source.
-5. **Matching (Hop 1)** — a universal pre-filter, five candidate sources (exact order/payment/UTR,
-   fuzzy amount+date, text similarity) tried in priority order, then a global-best-first greedy
-   assignment.
-6. **Reverse orphan detection** — subcategorize unclaimed gateway rows (duplicate charge / orphan
-   refund / unidentifiable / missing-in-ledger).
-7. **Validation** — six checks (gross amount, fee arithmetic ×5, date, refund-aware status,
-   payment method, refund group) producing PASS / FAIL / UNAVAILABLE evidence.
-8. **Status assignment** — three-tier `CLEAN_VERIFIED` / `CLEAN_UNVERIFIED` / `EXCEPTION`,
-   plus `UNMATCHED`, with a full per-record audit trail and an honest exception list.
+## 📖 Architecture Document
 
-## Design guarantees
+The definitive, exhaustive guide to how this system works is available in the `docs` folder. 
+**Please read it:**
+👉 **[Architecture Spec (PDF)](docs/ARCHITECTURE.pdf)**
 
-- **Determinism** — same inputs → byte-identical output. Only `LinkedHashMap` / `TreeMap`,
-  fully-specified comparators with no unbroken ties, identity-based matching sets.
-- **Integer paise everywhere** — money is `long` paise; no `double`/`BigDecimal` in arithmetic.
-- **Null means absent** — never fabricated or defaulted.
-- **SOLID / strategy pattern** — candidate sources and validation checks are pluggable via
-  interfaces; the pipeline depends only on abstractions.
-- **No hardcoded secrets** — the LLM schema mapper reads `RECON_LLM_API_KEY` and falls back to
-  a deterministic manual mapper when it is absent (the default).
+---
 
-## Tech stack
+## Tech Stack
 
-Java 17 · Spring Boot 3.2 (batch, no web) · OpenCSV · Jackson · Apache POI · Apache Commons Text
-(Jaro-Winkler) · JUnit 5 · Maven.
+- **Backend:** Java 17, Spring Boot 3.2.5
+- **Parsers:** OpenCSV (CSV), Jackson (JSON), Apache POI (XLSX)
+- **AI:** Google Gemini Interactions API
+- **Frontend:** Vanilla HTML/CSS/JS (no bundlers, no frameworks)
+- **Build:** Maven
 
-## Build & run
+## Build & Run
+
+By default, the application boots an embedded Tomcat server hosting the REST API and the browser UI.
 
 ```bash
-# Run the full test suite (31 tests: 7 unit areas + a ground-truth integration test)
-mvn test
+# Build the project and run all tests
+mvn clean package
 
-# Run the demo — loads the bundled synthetic CSVs and prints the Hop 1 report
+# Run the web application
 mvn spring-boot:run
 ```
 
-### Optional: enable live LLM schema mapping
+Once running, open **[http://localhost:8080](http://localhost:8080)** in your browser.
 
-No key is required; the manual mapper is the default. To wire an LLM later:
-
+### Console Mode
+If you want to run the pipeline directly in the terminal without the web server:
 ```bash
-export RECON_LLM_API_KEY=sk-...     # never commit this
-# then implement LlmSchemaMapper#callLlmForMapping(...)
+mvn spring-boot:run -Dspring-boot.run.arguments="--recon.console=true"
 ```
 
-## Demo dataset & expected result
-
-The bundled synthetic dataset (`src/main/resources/data/`) has 10 ledger rows and 13 gateway
-rows with known ground truth, covering clean matches, a payment retry (failed + captured), a
-partial refund, a fee overcharge, a stale-ledger status conflict, a missing order, a duplicate
-charge, a fuzzy (keyless) match, and a gateway orphan.
-
-Running the demo prints:
-
-```
- Match rate     : 70.00%  (clean 7 / 10)
- Status counts  : VERIFIED=7, UNVERIFIED=0, EXCEPTION=2, UNMATCHED=1
- Gateway orphans: 2
+### Enabling the AI Layer (Phase 3)
+The AI Advisory layer is disabled by default to allow offline/deterministic execution. To enable it, provide a Gemini API key:
+```bash
+export RECON_LLM_API_KEY="sk-..."
+mvn spring-boot:run
 ```
 
-with an itemized exception list (fee overcharge, stale ledger, missing-in-gateway) and
-subcategorized orphans (duplicate charge, missing-in-ledger).
+## Demo Dataset
 
-## Package layout
+The system includes a rigorously constructed synthetic dataset (`src/main/resources/data/`) containing 500 records designed to test the edges of the matching engine. It includes:
+- Clean, multi-day settlements
+- Fee overcharges and undercharges
+- GST and TDS arithmetic errors
+- Delayed, missing, and ambiguous bank settlements
+- Refund discrepancies and payment retries
+- Missing records (orphans) in both the gateway and the bank feeds
 
-```
-com.recon
-├── Application.java              Spring Boot entry point
-├── config/                       ReconConfig (rates/tolerances) + bean wiring
-├── model/ (+ enums/)             CanonicalRecord, SourcePool, Evidence, Hop1Result, ...
-├── ingest/                       parsers, schema mapping, canonical factory (Phase 1.1–1.3)
-├── preprocess/                   pre-match validation, pool builder, refund linker (1.4–1.6)
-├── matching/ (+ candidates/)     filter, candidate sources, global assigner, orphans (2.1–2.2)
-├── validation/ (+ checks/)       six checks, engine, status assigner (2.3–2.4)
-├── pipeline/                     Hop1Pipeline orchestrator + report printer
-└── util/                         money / date / Jaro-Winkler helpers
-```
+You can upload this dataset directly through the Web UI (the files are pre-loaded in the Upload dialog) to see the engine detect and categorize these anomalies with measured accuracy.
+
+## Design Guarantees
+
+- **Integer paise everywhere** — money is `long` paise; no `double`/`BigDecimal` in arithmetic.
+- **Absence is a first-class answer** — "We could not check" is not "it passed".
+- **Never fabricate a field** — A column the source does not have stays `null`.
+- **The LLM cannot change a number** — It may explain exceptions, but it can never compute or overrule the deterministic engine.
+- **Two records are the same record only if they are the same object** — Strict `IdentityHashMap` usage prevents accidental merging of duplicate rows.
+- **Accuracy is measured, not claimed** — The Evaluation Harness measures Precision, Recall, and F1 score against a predefined Ground Truth.
