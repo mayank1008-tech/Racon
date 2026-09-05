@@ -16,7 +16,7 @@ This repository contains the **complete, end-to-end system**, implementing all f
 
 The definitive, exhaustive guide to how this system works is available in the `docs` folder. 
 **Please read it:**
-👉 **[Architecture Spec (PDF)](docs/ARCHITECTURE.pdf)**
+👉 **[Architecture Spec (MD)](docs/ARCHITECTURE.md)**
 
 ---
 
