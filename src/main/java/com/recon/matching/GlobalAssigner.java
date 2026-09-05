@@ -64,10 +64,8 @@ public class GlobalAssigner {
         if (byGatewayRow != 0) {
             return byGatewayRow;
         }
-        // Tiebreaks 4 & 5 — disambiguate two candidates that share a gateway
-        // record but differ on the ledger side, so NO ties can ever remain
-        // (determinism does not rely on sort stability). Lower ledger
-        // sourceRowNumber first, then ledger orderId (nulls first).
+        // Tiebreaks 4 & 5 — Galti se 2 entry chad gyi ledger mai but gateway mai 1 hi hai
+        // so lower source number vali ledger ko assign kardo
         int byLedgerRow = Integer.compare(a.getLedgerRecord().getSourceRowNumber(),
                 b.getLedgerRecord().getSourceRowNumber());
         if (byLedgerRow != 0) {

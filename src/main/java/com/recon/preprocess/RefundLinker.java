@@ -162,9 +162,10 @@ public class RefundLinker {
     }
 
     /**
-     * Path 2.5 — keyless heuristic. Candidate PAYMENT rows must have equal
+     * Path 2.5 Candidate PAYMENT rows must have equal
      * absolute gross amount and be within the window, and not already own a
      * refund. One → FUZZY_LINKED. Many → nearest-date FUZZY_LINKED_AMBIGUOUS.
+     * Note: Partial refunds are not captured in this, only full ones did.
      */
     private FuzzyLink linkByAmountAndDate(List<CanonicalRecord> records,
                                           CanonicalRecord refund,

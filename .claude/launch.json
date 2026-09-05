@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "recon-ui",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": ["-o", "-q", "spring-boot:run"],
+      "url": "http://localhost:8080",
+      "port": 8080
+    }
+  ]
+}

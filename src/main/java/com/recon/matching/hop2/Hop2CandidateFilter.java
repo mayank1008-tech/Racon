@@ -14,13 +14,11 @@ import java.util.Map;
  * run's credit-only amount frequency table, so every source computes the
  * uniqueness multiplier from the same numbers.
  *
- * <p><b>The one rule:</b> the bank row must be a <i>credit line</i> — a settlement
- * is money arriving, so a debit can never be one. This is the single place that
- * definition lives, because the bank mapping funnels both the {@code credit} and
- * {@code debit} columns into {@code gross_amount} (debits arriving negative), and
- * "credit" would otherwise be re-derived slightly differently in three sources.
- * A row whose amount is <i>absent</i> is rejected too: with no amount there is
- * nothing to verify a settlement sum against, and "null means absent", not zero.
+ * <p><b>The one rule:</b> the bank row must carry a non-zero amount. A settlement is a
+ * movement of money, so a row with nothing on it can never be one. This is the single
+ * place that definition lives, because "settlement line" would otherwise be re-derived
+ * slightly differently in three sources. See {@link #isCreditLine} for why the rule is
+ * non-zero rather than positive.
  *
  * <p>Deliberately narrower than Hop 1's
  * {@link com.recon.matching.hop1.CandidateFilter}: settlement groups have no
@@ -60,13 +58,27 @@ public class Hop2CandidateFilter {
     }
 
     /**
-     * Whether a bank row represents money coming in. The single definition of
-     * "bank credit line" for all of Hop 2 (Steps 2.6 and 2.9).
+     * Whether a bank row is a settlement line at all. The single definition for all of
+     * Hop 2 (Steps 2.6 and 2.9).
+     *
+     * <p>Non-zero, not positive. A batch that nets refunds against captures can settle
+     * <i>negative</i> — the payout owed runs the other way — and the bank posts it in the
+     * credit column as a negative figure. Requiring {@code > 0} silently hid every such
+     * line from matching, so those batches were reported {@code SETTLEMENT_MISSING} for
+     * money sitting in the statement, and their members inherited the exception.
+     *
+     * <p>The sign is not thrown away, it is deferred: {@code SettlementSumCheck} compares
+     * the group's signed {@code SUM(net_amount)} against this signed amount, so a
+     * net-positive batch still cannot reconcile against a negative line.
+     *
+     * <p>A row whose amount is <i>absent</i> is rejected, and so is an exact zero: with
+     * neither is there anything to verify a settlement sum against. "Null means absent",
+     * not zero.
      */
     public static boolean isCreditLine(CanonicalRecord bankRecord) {
         return bankRecord != null
                 && bankRecord.getGrossAmount() != null
-                && bankRecord.getGrossAmount() > 0L;
+                && bankRecord.getGrossAmount() != 0L;
     }
 
     /**

@@ -60,16 +60,9 @@ public class ReconBeansConfig {
 
     // --- Ingest ---
 
-    /**
-     * Schema mapper: LLM path with a manual fallback. No API key is hardcoded;
-     * {@link LlmSchemaMapper} reads {@code RECON_LLM_API_KEY} and delegates to
-     * the {@link ManualSchemaMapper} when it is absent. Mappings are resolved
-     * from the classpath ({@code mappings/<source>.mapping.json}).
-     */
     @Bean
-    public SchemaMapper schemaMapper() {
-        ManualSchemaMapper manual = new ManualSchemaMapper();
-        return new LlmSchemaMapper(manual);
+    public ManualSchemaMapper schemaMapper() {
+        return new ManualSchemaMapper();
     }
 
     @Bean

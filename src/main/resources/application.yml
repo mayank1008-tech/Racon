@@ -1,24 +1,64 @@
 # Multi-Source Payment Reconciliation Agent — application config
 #
-# This is a batch pipeline, not a web app: no server port is opened.
+# Two startup modes, one engine. By default the app opens a port and serves the
+# review UI; the reconciliation itself is still the same batch pipeline, invoked
+# from ReconEngine, which both front ends call.
+#
+#   ./mvnw spring-boot:run                                  → UI at localhost:8080
+#   ./mvnw spring-boot:run -Dspring-boot.run.arguments=--recon.console=true
+#                                                           → prints all four report
+#                                                             sections to stdout and exits
 spring:
   main:
-    web-application-type: none
     banner-mode: "off"
+  servlet:
+    multipart:
+      # Per-file and per-request ceilings for the three uploaded feeds. Kept in step with
+      # ReconController.MAX_UPLOAD_BYTES; Boot rejects oversized parts before the controller
+      # sees them, so the two limits must agree or the controller's message never appears.
+      max-file-size: 32MB
+      max-request-size: 100MB
+
+server:
+  port: 8080
 
 logging:
   level:
     root: INFO
     com.recon: INFO
 
-# LLM schema-mapping configuration.
-# IMPORTANT: never hardcode a real API key here. The key is read from the
-# RECON_LLM_API_KEY environment variable at runtime. The placeholder below is
-# intentionally a non-secret sentinel; when it (or the env var) is absent, the
-# LlmSchemaMapper transparently falls back to the deterministic ManualSchemaMapper.
 recon:
+  # Set true to run the console batch report instead of the server (see DemoRunner).
+  console: false
+
+  # LLM configuration — used by the Phase 3 AI review layer, and by the Phase 1
+  # schema mapper.
+  #
+  # IMPORTANT: never hardcode a real API key here. The key is read from the
+  # RECON_LLM_API_KEY environment variable at runtime:
+  #
+  #     export RECON_LLM_API_KEY='…'
+  #
+  # The placeholder below is intentionally a non-secret sentinel, so this file stays
+  # committable. When it (or the env var) is absent both consumers degrade cleanly:
+  # LlmSchemaMapper falls back to the deterministic ManualSchemaMapper, and the AI
+  # review layer prints its skip notice while every deterministic verdict is produced
+  # exactly as normal.
   llm:
-    api-key: ${RECON_LLM_API_KEY:YOUR_API_KEY_HERE}
-    # provider/model are placeholders for a future live integration
-    provider: openai
-    model: gpt-4o-mini
+    api-key: ${RECON_LLM_API_KEY:}
+    provider: gemini
+    # Free-tier quota is scoped PER MODEL, so this is an operational choice as much as a
+    # quality one. Measured on a free key: gemini-3.8-flash allows only 20 requests per day,
+    # while one Phase 3 run costs aiMaxExplainedCases + 1 (11 by default) — so that model
+    # affords a single run per day and then returns HTTP 429 for everything. flash-lite has a
+    # far larger allowance and reports total_thought_tokens: 0, making each call seconds
+    # rather than the 8–28 s the thinking models spend. Both are drop-in: the response shape
+    # is identical. Move to a heavier model (gemini-3.8-flash, gemini-3.6-flash) when the key
+    # has paid billing and explanation quality matters more than call budget.
+    model: gemini-3.1-flash-lite
+    # Gemini's Interactions API. Kept in config because Google's own docs disagree on
+    # the version segment (v1beta vs v1beta2), so moving between API generations is a
+    # one-line edit here rather than a code change.
+    base-url: https://generativelanguage.googleapis.com/v1beta/interactions
+    timeout-seconds: 60
+    max-retries: 2

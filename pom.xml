@@ -23,13 +23,28 @@
         <opencsv.version>5.9</opencsv.version>
         <commons-text.version>1.11.0</commons-text.version>
         <poi.version>5.2.5</poi.version>
+        <pdfbox.version>3.0.2</pdfbox.version>
     </properties>
 
     <dependencies>
-        <!-- Spring Boot core (no web starter — this is a batch pipeline) -->
+        <!-- Spring Boot core -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+
+        <!--
+          Web starter for the Phase 4 UI: REST endpoints plus the static frontend. Version is
+          inherited from the parent (3.2.5) like every other Boot artifact here.
+
+          Note for offline builds: these jars were not in the local repository originally, so
+          the first build after this dependency was added needed network access. Once fetched,
+          `mvn -o` works as before. The engine remains a batch pipeline — see ReconEngine
+          for how the console run and the server share one code path.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
         <!-- JSON parsing (Jackson) — versions managed by Spring Boot -->
@@ -61,6 +76,13 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+
+        <!-- PDF parsing -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
 
         <!-- Testing -->

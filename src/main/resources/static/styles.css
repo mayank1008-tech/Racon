@@ -1,0 +1,498 @@
+/*
+ * Minimal review console.
+ *
+ * Two rules drive everything below, and both are about credibility rather than taste:
+ *
+ * 1. Deterministic facts get full contrast; AI commentary is visually subordinate. The
+ *    .ai-block is indented, tinted and labelled advisory so nobody can mistake generated
+ *    prose for a computed verdict. If the AI panel looked like the evidence table, the UI
+ *    would be undoing the architectural boundary the engine enforces.
+ *
+ * 2. Numbers are monospace and tabular. Money and deltas are meant to be compared down a
+ *    column; proportional digits make that harder for no benefit.
+ *
+ * No framework, no build step — one stylesheet, one script. The whole point of the page is
+ * to display figures the engine computed, and a toolchain between the two would be latency
+ * added to a demo for nothing.
+ */
+
+:root {
+    --bg: #fbfbfa;
+    --panel: #ffffff;
+    --ink: #1a1a18;
+    --ink-soft: #6b6b66;
+    --ink-faint: #9a9a94;
+    --line: #e4e4e0;
+    --line-strong: #cfcfc9;
+    --accent: #1f5f4f;
+    --bad: #a33a2c;
+    --warn: #9a6b17;
+    --good: #2f6b46;
+    --ai-bg: #f6f5f1;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.num,
+code,
+pre {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- chrome */
+
+header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    flex-wrap: wrap;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+header .sub {
+    color: var(--ink-faint);
+    font-size: 12px;
+}
+
+header .spacer {
+    flex: 1;
+}
+
+button {
+    font: inherit;
+    font-size: 13px;
+    padding: 7px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    background: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    border-color: var(--ink-soft);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+button.primary:hover:not(:disabled) {
+    background: #17493d;
+}
+
+nav {
+    display: flex;
+    gap: 2px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+}
+
+nav button {
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    padding: 10px 14px;
+    color: var(--ink-soft);
+}
+
+nav button.active {
+    color: var(--ink);
+    border-bottom-color: var(--accent);
+    font-weight: 500;
+}
+
+main {
+    padding: 20px 24px 60px;
+}
+
+.view[hidden] {
+    display: none;
+}
+
+/* ------------------------------------------------------------ scoreboard */
+
+.scoreboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.metric {
+    background: var(--panel);
+    padding: 12px 14px;
+}
+
+.metric .label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-faint);
+}
+
+.metric .value {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    margin-top: 3px;
+    letter-spacing: -0.02em;
+}
+
+/* The fraction under each rate is the point: it lets a reader divide it themselves. */
+.metric .detail {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+    font-family: var(--mono);
+}
+
+/* -------------------------------------------------------------- sections */
+
+section.card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 20px;
+}
+
+section.card > h2 {
+    margin: 0;
+    padding: 11px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
+}
+
+section.card > .body {
+    padding: 14px 16px;
+}
+
+.note {
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    margin: 0;
+}
+
+.note + .note {
+    margin-top: 6px;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+td.r,
+th.r {
+    text-align: right;
+}
+
+/* ------------------------------------------------------- exception queue */
+
+.split {
+    display: grid;
+    grid-template-columns: minmax(360px, 44%) 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .split {
+        grid-template-columns: 1fr;
+    }
+}
+
+.queue {
+    max-height: 74vh;
+    overflow-y: auto;
+}
+
+.queue tbody tr {
+    cursor: pointer;
+}
+
+.queue tbody tr:hover {
+    background: #f7f7f5;
+}
+
+.queue tbody tr.selected {
+    background: #eef3f1;
+}
+
+.filters {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+}
+
+.filters select,
+.filters input {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 5px 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--panel);
+}
+
+/* ----------------------------------------------------------------- chips */
+
+.chip {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1.5px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--line-strong);
+    background: #f4f4f1;
+    color: var(--ink-soft);
+    margin: 1px 3px 1px 0;
+    white-space: nowrap;
+}
+
+.chip.bad {
+    border-color: #e0c3bd;
+    background: #fbf0ee;
+    color: var(--bad);
+}
+
+.chip.warn {
+    border-color: #e2d3ae;
+    background: #fbf6e9;
+    color: var(--warn);
+}
+
+.chip.good {
+    border-color: #c2d8ca;
+    background: #eef6f1;
+    color: var(--good);
+}
+
+/* ----------------------------------------------------------- case detail */
+
+/*
+ * Three columns, one per source. Side by side because that is how the discrepancy is read:
+ * the reviewer's question is "which of these three disagrees", and stacking them would turn
+ * a glance into a scroll.
+ */
+.three-up {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+}
+
+@media (max-width: 900px) {
+    .three-up {
+        grid-template-columns: 1fr;
+    }
+}
+
+.source-col {
+    background: var(--panel);
+    padding: 12px 14px;
+    min-width: 0;
+}
+
+.source-col h3 {
+    margin: 0 0 8px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ink-faint);
+}
+
+.source-col.empty h3 {
+    color: var(--bad);
+}
+
+.kv {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 2px 8px;
+    font-size: 12px;
+}
+
+.kv dt {
+    color: var(--ink-faint);
+}
+
+.kv dd {
+    margin: 0;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.kv dd.null {
+    color: var(--ink-faint);
+    font-style: italic;
+    font-family: inherit;
+}
+
+/*
+ * AI commentary. Indented and tinted so it reads as a margin note on the evidence above,
+ * not as another row of findings. The "advisory" label is not decoration — it is the
+ * visual form of a rule the engine enforces in code.
+ */
+.ai-block {
+    margin: 14px 16px 16px;
+    padding: 12px 14px;
+    background: var(--ai-bg);
+    border-left: 3px solid var(--line-strong);
+    border-radius: 0 5px 5px 0;
+    font-size: 12.5px;
+}
+
+.ai-block .ai-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    margin-bottom: 7px;
+}
+
+.ai-block p {
+    margin: 0 0 7px;
+}
+
+.ai-block .field {
+    color: var(--ink-soft);
+}
+
+.ai-block .field b {
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.empty-state {
+    padding: 40px 16px;
+    text-align: center;
+    color: var(--ink-faint);
+    font-size: 13px;
+}
+
+.spinner {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--line-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: -1px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.err {
+    color: var(--bad);
+    font-size: 12.5px;
+}
+
+.upload-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+.upload-row label {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+}
+
+.upload-row input[type="file"],
+.upload-row input[type="date"] {
+    font: inherit;
+    font-size: 12px;
+}
+
+details summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+}
+
+pre.detail-json {
+    font-size: 11.5px;
+    background: #f7f7f5;
+    padding: 8px 10px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin: 4px 0 0;
+}

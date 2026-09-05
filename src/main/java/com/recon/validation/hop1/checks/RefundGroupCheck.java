@@ -7,6 +7,7 @@ import com.recon.model.TransactionGroup;
 import com.recon.model.enums.EvidenceCategory;
 import com.recon.model.enums.EvidenceType;
 import com.recon.model.enums.TransactionStatus;
+import com.recon.model.enums.TransactionType;
 import com.recon.validation.hop1.ValidationCheck;
 import org.springframework.stereotype.Component;
 
@@ -46,7 +47,12 @@ public class RefundGroupCheck implements ValidationCheck {
                                    TransactionGroup gatewayGroup,
                                    ReconConfig config) {
         boolean refundOnLedger = ledger.getStatus() == TransactionStatus.REFUNDED;
-        boolean refundOnGateway = gatewayGroup != null && gatewayGroup.hasRefundChildren();
+        // We assumed that gateway will always create a separate row refunds,
+        // but it may not be true because what if refund status was updated in the capture itself?
+        // So we have to check transaction type and transaction status as well
+        boolean refundOnGateway = (gatewayGroup != null && gatewayGroup.hasRefundChildren())
+                || (gateway != null && gateway.getTransactionType() == TransactionType.REFUND
+                || (gateway != null && gateway.getStatus() == TransactionStatus.REFUNDED));
 
         // No refund involvement on either side → skip (no evidence).
         if (!refundOnLedger && !refundOnGateway) {
@@ -69,7 +75,7 @@ public class RefundGroupCheck implements ValidationCheck {
 
         // Amount check (only if both sides have refund data available).
         Long ledgerRefundAmount = ledgerRefundAmount(ledger);
-        Long gatewayRefundAmount = refundOnGateway ? gatewayGroup.totalRefundAmountPaise() : null;
+        Long gatewayRefundAmount = gatewayRefundAmount(gateway, gatewayGroup);
 
         if (ledgerRefundAmount != null && gatewayRefundAmount != null) {
             if (ledgerRefundAmount.equals(gatewayRefundAmount)) {
@@ -91,9 +97,32 @@ public class RefundGroupCheck implements ValidationCheck {
     /**
      * Ledger-side refund amount, in paise, if the ledger carries one via
      * adjustmentAmount. Absolute value; null when absent (never fabricated).
+     *
+     * <p>When the ledger row <i>is</i> the refund, its own gross is the refund amount —
+     * a refund row does not carry itself as an adjustment.
      */
     private Long ledgerRefundAmount(CanonicalRecord ledger) {
+        if (ledger.getTransactionType() == TransactionType.REFUND && ledger.getGrossAmount() != null) {
+            return Math.abs(ledger.getGrossAmount());
+        }
         Long adjustment = ledger.getAdjustmentAmount();
         return adjustment == null ? null : Math.abs(adjustment);
+    }
+
+    /**
+     * Gateway-side refund amount, in paise. The group's linked children when there are
+     * any, otherwise the paired row's own gross when that row is itself the refund.
+     * Null when neither applies (never fabricated).
+     */
+    private Long gatewayRefundAmount(CanonicalRecord gateway, TransactionGroup gatewayGroup) {
+        if (gatewayGroup != null && gatewayGroup.hasRefundChildren()) {
+            return gatewayGroup.totalRefundAmountPaise();
+        }
+        if (gateway != null
+                && gateway.getTransactionType() == TransactionType.REFUND
+                && gateway.getGrossAmount() != null) {
+            return Math.abs(gateway.getGrossAmount());
+        }
+        return null;
     }
 }

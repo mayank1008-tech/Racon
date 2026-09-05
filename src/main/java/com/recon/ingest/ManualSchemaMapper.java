@@ -51,6 +51,21 @@ public class ManualSchemaMapper implements SchemaMapper {
         return this;
     }
 
+    /**
+     * Drop any in-memory mapping registered for a source name, falling back to
+     * filesystem/classpath resolution.
+     *
+     * <p>This mapper is a singleton in the web application, so a registration made by one
+     * upload would otherwise still be in force on the next run — including a run of the
+     * bundled labelled batch, whose accuracy figure would then be measured against a feed
+     * read through someone else's column names. Both run endpoints clear all three source
+     * names before they start.
+     */
+    public ManualSchemaMapper unregister(String sourceName) {
+        registered.remove(sourceName);
+        return this;
+    }
+
     @Override
     public SchemaMapping mapSchema(SourceDescriptor descriptor, RawTable rawTable) {
         String name = descriptor.getSourceName();

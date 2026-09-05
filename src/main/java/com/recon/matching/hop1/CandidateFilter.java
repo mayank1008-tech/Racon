@@ -14,7 +14,9 @@ import com.recon.model.enums.TransactionType;
  * <ol>
  *   <li>Transaction type must match (PAYMENT↔PAYMENT, REFUND↔REFUND).</li>
  *   <li>Reject terminal FAILED gateway rows unless the ledger row is also FAILED.</li>
- *   <li>Reject gateway rows that are already linked refund children of a group.</li>
+ *   <li>Reject gateway rows that are already linked refund children of a group —
+ *       unless the ledger row is itself a REFUND, which is the pairing that rule is
+ *       not meant to block. See the note at rule 3.</li>
  * </ol>
  */
 public class CandidateFilter {
@@ -48,8 +50,14 @@ public class CandidateFilter {
             return false;
         }
 
-        // Rule 3 — reject already-linked refund children.
-        if (gatewayLinkage != null && gatewayLinkage.isLinkedRefundChild(gatewayCandidate)) {
+        // Rule 3 — reject already-linked refund children, EXCEPT when the ledger row is
+        // itself the refund.
+
+        boolean refundMatchedToItsOwnRefund =
+                ledgerType == TransactionType.REFUND && gatewayType == TransactionType.REFUND;
+        if (!refundMatchedToItsOwnRefund
+                && gatewayLinkage != null
+                && gatewayLinkage.isLinkedRefundChild(gatewayCandidate)) {
             return false;
         }
 

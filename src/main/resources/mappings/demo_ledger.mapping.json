@@ -1,14 +1,51 @@
 {
   "mappings": {
-    "order_ref": {"canonical_field": "order_id", "transform": "none"},
-    "pg_txn_id": {"canonical_field": "payment_id", "transform": "none"},
-    "utr_code": {"canonical_field": "utr", "transform": "none"},
-    "record_type": {"canonical_field": "transaction_type", "transform": "transaction_type_normalize", "value_map": {"PAYMENT": "PAYMENT", "REFUND": "REFUND", "CHARGEBACK": "CHARGEBACK"}},
-    "timestamp_utc": {"canonical_field": "transaction_date", "transform": "parse_date", "format": "yyyy-MM-dd'T'HH:mm:ss'Z'"},
-    "amount_inr": {"canonical_field": "gross_amount", "transform": "rupees_to_paise"},
-    "payment_mode": {"canonical_field": "payment_method", "transform": "payment_method_normalize"},
-    "internal_state": {"canonical_field": "status", "transform": "status_normalize", "value_map": {"CAPTURED": "CAPTURED", "FAILED": "FAILED", "REFUNDED": "REFUNDED", "PENDING": "PENDING"}},
-    "linked_internal_ref": {"canonical_field": "reference_payment_id", "transform": "none"},
-    "narration": {"canonical_field": "description", "transform": "none"}
+    "ledger_txn_id": {
+      "canonical_field": "payment_id",
+      "transform": "none"
+    },
+    "order_id": {
+      "canonical_field": "order_id",
+      "transform": "none"
+    },
+    "amount_inr": {
+      "canonical_field": "gross_amount",
+      "transform": "rupees_to_paise"
+    },
+    "currency": {
+      "canonical_field": "currency",
+      "transform": "none"
+    },
+    "payment_method": {
+      "canonical_field": "payment_method",
+      "transform": "payment_method_normalize"
+    },
+    "transaction_date": {
+      "canonical_field": "transaction_date",
+      "transform": "parse_date",
+      "format": "yyyy-MM-dd"
+    },
+    "transaction_type": {
+      "canonical_field": "transaction_type",
+      "transform": "transaction_type_normalize"
+    },
+    "status": {
+      "canonical_field": "status",
+      "transform": "status_normalize",
+      "value_map": {
+        "SUCCESS": "CAPTURED",
+        "FAILED": "FAILED",
+        "REFUNDED": "REFUNDED",
+        "PENDING": "PENDING"
+      }
+    },
+    "refund_amount_inr": {
+      "canonical_field": "adjustment_amount",
+      "transform": "rupees_to_paise"
+    },
+    "remarks": {
+      "canonical_field": "description",
+      "transform": "none"
+    }
   }
 }

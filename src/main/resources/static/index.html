@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<!--
+  Reconciliation review console.
+
+  Four views, in the order a reviewer actually works: run a batch, read the scoreboard, work
+  the exception queue largest-first, and check the accuracy claim against the labelled feed.
+
+  Plain HTML with one script and one stylesheet, no build step. The page's job is to display
+  figures the engine computed; interposing a bundler between the two would add setup cost and
+  a second place for the demo to break, and buy nothing.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reconciliation Console</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+    <h1>Multi-Source Payment Reconciliation</h1>
+    <span class="sub">ledger → gateway → bank</span>
+    <span class="spacer"></span>
+    <span class="sub" id="runLabel">no run yet</span>
+    <button class="primary" id="btnRunDemo">Run demo batch</button>
+</header>
+
+<nav>
+    <button data-view="overview" class="active">Overview</button>
+    <button data-view="exceptions">Exceptions</button>
+    <button data-view="accuracy">Accuracy</button>
+    <button data-view="ingest">Ingest</button>
+</nav>
+
+<main>
+    <!-- ---------------------------------------------------------- overview -->
+    <section class="view" id="view-overview">
+        <div class="scoreboard" id="scoreboard"></div>
+
+        <section class="card">
+            <h2>Sources ingested</h2>
+            <table id="sourcesTable">
+                <thead>
+                <tr>
+                    <th>Source</th>
+                    <th>Role</th>
+                    <th>File</th>
+                    <th class="r">Records</th>
+                    <th>Schema mapping</th>
+                </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+        <div class="split">
+            <section class="card">
+                <h2>Hop 1 — ledger vs gateway</h2>
+                <div class="body"><table id="hop1Table"><tbody></tbody></table></div>
+            </section>
+            <section class="card">
+                <h2>Hop 2 — settlement batches vs bank credits</h2>
+                <div class="body"><table id="hop2Table"><tbody></tbody></table></div>
+            </section>
+        </div>
+
+        <section class="card" id="aiSummaryCard">
+            <h2>Run commentary</h2>
+            <div class="body" id="aiSummaryBody"></div>
+        </section>
+    </section>
+
+    <!-- -------------------------------------------------------- exceptions -->
+    <section class="view" id="view-exceptions" hidden>
+        <div class="split">
+            <section class="card">
+                <h2>Exception queue — ranked by financial impact</h2>
+                <div class="filters">
+                    <select id="filterKind">
+                        <option value="">All kinds</option>
+                    </select>
+                    <select id="filterCode">
+                        <option value="">All codes</option>
+                    </select>
+                    <span class="sub" id="queueCount"></span>
+                    <span class="spacer" style="flex:1"></span>
+                    <button id="btnExportCsv">Export CSV</button>
+                </div>
+                <div class="queue">
+                    <table id="queueTable">
+                        <thead>
+                        <tr>
+                            <th>Case</th>
+                            <th>Order</th>
+                            <th class="r">Impact</th>
+                            <th>Codes</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card" id="caseCard">
+                <h2 id="caseHeading">Case detail</h2>
+                <div id="caseBody">
+                    <div class="empty-state">Select a case from the queue.</div>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <!-- ---------------------------------------------------------- accuracy -->
+    <section class="view" id="view-accuracy" hidden>
+        <section class="card">
+            <h2>Measured accuracy vs labelled ground truth</h2>
+            <div class="body" id="accuracyBody"></div>
+        </section>
+        <section class="card">
+            <h2>Every scored outcome the engine did not get right</h2>
+            <div class="body">
+                <p class="note">
+                    Listed in full and never truncated. The point of publishing an accuracy
+                    figure is that it can be checked, and a paged list of failures would
+                    defeat that.
+                </p>
+            </div>
+            <table id="outcomesTable">
+                <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Verdict</th>
+                    <th>Seeded fault</th>
+                    <th>Expected code</th>
+                    <th>Engine reported</th>
+                </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+    </section>
+
+    <!-- ------------------------------------------------------------ ingest -->
+    <section class="view" id="view-ingest" hidden>
+        <section class="card">
+            <h2>Run the bundled labelled batch</h2>
+            <div class="body">
+                <p class="note">
+                    Three synthetic feeds — 318 orders, 718 records, in three different
+                    file formats — carrying 43 deliberately seeded faults across 25 named
+                    families, and a fixed reference date of 2026-08-31. The reference date
+                    is fixed rather than today's so settlement-age verdicts (pending /
+                    overdue / missing) are reproducible — otherwise the same batch would
+                    score differently tomorrow.
+                </p>
+                <p class="note">
+                    This is the only feed the accuracy figures apply to, because it is the only
+                    one with labels.
+                </p>
+                <p style="margin:12px 0 0"><button class="primary" id="btnRunDemo2">Run demo batch</button></p>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Or reconcile your own three feeds</h2>
+            <div class="body">
+                <p class="note">
+                    Column names are resolved per source from a mapping file — there is no
+                    inference step, so if your headers differ from the demo's, supply the three
+                    mapping files below. Leave one out and that source falls back to the bundled
+                    mapping. The accuracy section will report itself inapplicable for an
+                    unlabelled feed — with the reason stated — rather than scoring it against
+                    labels that do not describe it.
+                </p>
+                <p class="note">
+                    Start from a working example:
+                    <a href="/api/mapping/template/ledger" download>ledger</a> ·
+                    <a href="/api/mapping/template/gateway" download>gateway</a> ·
+                    <a href="/api/mapping/template/bank" download>bank</a>
+                </p>
+                <div class="upload-row" style="margin-top:14px">
+                    <div>
+                        <label for="upLedger">Internal ledger</label>
+                        <input type="file" id="upLedger" accept=".csv,.tsv,.xlsx,.xls,.json,.pdf">
+                    </div>
+                    <div>
+                        <label for="upGateway">Payment gateway</label>
+                        <input type="file" id="upGateway" accept=".csv,.tsv,.xlsx,.xls,.json,.pdf">
+                    </div>
+                    <div>
+                        <label for="upBank">Bank statement</label>
+                        <input type="file" id="upBank" accept=".csv,.tsv,.xlsx,.xls,.json,.pdf">
+                    </div>
+                </div>
+                <div class="upload-row" style="margin-top:10px">
+                    <div>
+                        <label for="upLedgerMap">Ledger mapping (optional)</label>
+                        <input type="file" id="upLedgerMap" accept=".json">
+                    </div>
+                    <div>
+                        <label for="upGatewayMap">Gateway mapping (optional)</label>
+                        <input type="file" id="upGatewayMap" accept=".json">
+                    </div>
+                    <div>
+                        <label for="upBankMap">Bank mapping (optional)</label>
+                        <input type="file" id="upBankMap" accept=".json">
+                    </div>
+                    <div>
+                        <label for="upDate">Reference date</label>
+                        <input type="date" id="upDate">
+                    </div>
+                    <button id="btnUpload">Reconcile</button>
+                </div>
+                <p class="err" id="uploadErr" hidden></p>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>What the bundled feed can and cannot prove</h2>
+            <div class="body">
+                <p class="note">
+                    258 clean orders settle two to twelve to a payout across 47 batches, so
+                    a matched batch is one bank credit reconciled against the summed net of up
+                    to twelve captures — not a row-for-row echo. Around them sits the mess a
+                    real feed carries: bank processing fees inside tolerance, ledger dates a
+                    day or two off the capture, MDR rounded where the engine truncates,
+                    inconsistent casing, zero-MDR UPI, and refunds netted out of a payout.
+                    None of that is a fault and none of it is flagged.
+                </p>
+                <p class="note">
+                    The score is deliberately not 100%. Five clean orders are flagged anyway —
+                    a payout split across two bank tranches, two batches consolidated into one
+                    credit, and a payment booked twice in the ledger. Three seeded faults are
+                    missed: a retry whose arithmetic is otherwise clean, and two settlement
+                    faults on orders with no Hop 1 problem to open the case. All eight are
+                    named in the accuracy tab rather than tuned out of the feed.
+                </p>
+                <p class="note">
+                    Some gateway rows carry PENDING_SETTLEMENT in place of a batch id, and one
+                    carries none at all. Those are treated as "not yet batched" and judged by age
+                    per record, not folded into a batch that does not exist.
+                </p>
+                <p class="note">
+                    Where a feed genuinely lacks a field, the check reports UNAVAILABLE and caps
+                    the record at CLEAN_UNVERIFIED rather than claiming a verification the data
+                    does not support. That is a third outcome on purpose — an absent UTR is not
+                    a mismatched one.
+                </p>
+            </div>
+        </section>
+    </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -11,7 +11,8 @@ import java.util.Set;
 
 /**
  * Chain configuration for Hop 1 (Step 2.0): contracted fee rates, tolerances,
- * date windows, and matching behavior knobs.
+ * date windows, and matching behavior knobs — plus the Hop 2 settlement keys and
+ * the Phase 3 AI-review knobs.
  *
  * <p>Fee <b>rates</b> are doubles (contractual percentages), but every computed
  * fee <b>amount</b> is integer paise. Rate math is done once per record and
@@ -27,17 +28,24 @@ public class ReconConfig {
     private final long feeTolerancePaise;
     private final long amountTolerancePaise;
     private final int dateToleranceDays;
+    //We dont handle the weekends because ledger aur gateway mai kya baat ki chutti bc
     private final int settlementWindowDays;
 
     private final double ambiguousPairConfidenceCap;
 
     // --- Hop 2 (Gateway Settlement Group → Bank), Steps 2.5 – 2.8 ---
+    //In this our code handles weekends and promise T + 2 days window
     private final int settlementWindowBusinessDays;
     private final long settlementTolerancePaise;
     private final int fuzzySettlementDateToleranceBusinessDays;
     private final int settlementSlightDelayBusinessDays;
     private final double hop2AmbiguousConfidenceCap;
     private final Set<String> settlementIdSentinels;
+
+    // --- Phase 3 (AI Review Layer), Steps 3.1 + 3.3 ---
+    private final boolean aiReviewEnabled;
+    private final int aiMaxExplainedCases;
+    private final boolean aiBatchSummaryEnabled;
 
     private ReconConfig(Builder b) {
         this.mdrRates = b.mdrRates;
@@ -55,6 +63,9 @@ public class ReconConfig {
         this.settlementSlightDelayBusinessDays = b.settlementSlightDelayBusinessDays;
         this.hop2AmbiguousConfidenceCap = b.hop2AmbiguousConfidenceCap;
         this.settlementIdSentinels = b.settlementIdSentinels;
+        this.aiReviewEnabled = b.aiReviewEnabled;
+        this.aiMaxExplainedCases = b.aiMaxExplainedCases;
+        this.aiBatchSummaryEnabled = b.aiBatchSummaryEnabled;
     }
 
     /**
@@ -96,6 +107,11 @@ public class ReconConfig {
                 .settlementIdSentinels(Set.of(
                         "PENDING_SETTLEMENT", "PENDING", "UNSETTLED", "NOT_SETTLED",
                         "NONE", "NA", "N/A", "-"))
+
+                // PHASE 3 TUNING (AI review layer)
+                .aiReviewEnabled(true)
+                .aiMaxExplainedCases(10)
+                .aiBatchSummaryEnabled(true)
                 .build();
     }
 
@@ -223,6 +239,37 @@ public class ReconConfig {
         return settlementIdSentinels.contains(settlementId.trim().toUpperCase(Locale.ROOT));
     }
 
+    // --- Phase 3 getters (AI Review Layer) ---
+
+    /**
+     * Master switch for the AI review layer. When false the pipeline still assembles
+     * and ranks every exception case — only the LLM calls are skipped, so the report
+     * degrades to its deterministic content instead of disappearing.
+     */
+    public boolean isAiReviewEnabled() {
+        return aiReviewEnabled;
+    }
+
+    /**
+     * How many exception cases receive an individual Step 3.1 LLM explanation, taken
+     * from the top of the financial-impact ranking.
+     *
+     * <p>Step 3.1 as written explains <i>every</i> non-reconciled record; on a real
+     * batch that is one call per record, which is slow and rate-limit bound for no
+     * extra insight on the long tail of identical small breaks. Capping at the N
+     * largest exposures spends the call budget where the money is, and every other
+     * case still carries its deterministic exceptions, evidence and impact. This is
+     * the single knob to turn as datasets grow — nothing else needs to change.
+     */
+    public int getAiMaxExplainedCases() {
+        return aiMaxExplainedCases;
+    }
+
+    /** Whether to spend one further LLM call on the Step 3.3 batch-level narrative. */
+    public boolean isAiBatchSummaryEnabled() {
+        return aiBatchSummaryEnabled;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -250,6 +297,12 @@ public class ReconConfig {
         private Set<String> settlementIdSentinels = Set.of(
                 "PENDING_SETTLEMENT", "PENDING", "UNSETTLED", "NOT_SETTLED",
                 "NONE", "NA", "N/A", "-");
+
+        // --- Phase 3 additions (AI review on by default; it self-disables when no
+        // API key is configured, so this default is safe in an offline demo) ---
+        private boolean aiReviewEnabled = true;
+        private int aiMaxExplainedCases = 10;
+        private boolean aiBatchSummaryEnabled = true;
 
         public Builder mdrRates(Map<PaymentMethod, Double> mdrRates) {
             this.mdrRates = new EnumMap<>(mdrRates);
@@ -337,6 +390,22 @@ public class ReconConfig {
                 }
             }
             this.settlementIdSentinels = Collections.unmodifiableSet(normalised);
+            return this;
+        }
+
+        public Builder aiReviewEnabled(boolean aiReviewEnabled) {
+            this.aiReviewEnabled = aiReviewEnabled;
+            return this;
+        }
+
+        /** Clamped at 0 — a negative cap would silently mean "explain everything". */
+        public Builder aiMaxExplainedCases(int aiMaxExplainedCases) {
+            this.aiMaxExplainedCases = Math.max(0, aiMaxExplainedCases);
+            return this;
+        }
+
+        public Builder aiBatchSummaryEnabled(boolean aiBatchSummaryEnabled) {
+            this.aiBatchSummaryEnabled = aiBatchSummaryEnabled;
             return this;
         }
 

@@ -85,6 +85,28 @@ public class SettlementIdNarrationSource implements Hop2CandidateSource {
     }
 
     /**
+     * Trailing boundary for the three bare-token patterns, and the whole reason they are not
+     * a substring trap.
+     *
+     * <p>{@link Matcher#find()} matches anywhere in the narration, so without this a batch
+     * whose id is a <b>prefix</b> of another batch's id silently claims the other one's bank
+     * row. Observed on real data: batch {@code STL-20260814-1} produced the pattern
+     * {@code STL[-]?\s*20260814\-1}, which happily found a match inside the narration
+     * {@code ACH/CR/UTR-499103FF/PG_SETTLEMENT/STL-20260814-10}. Both batch 1 and batch 10
+     * then held a 1.0-confidence candidate for that one credit line, the global assigner's
+     * UTR tiebreak handed it to batch 1, and the damage compounded three ways: batch 10 was
+     * reported {@code SETTLEMENT_MISSING} for money that had plainly arrived, batch 1's own
+     * genuine credit line was left over as an {@code UNMATCHED_BANK_CREDIT}, and the AI layer
+     * faithfully advised chasing a bank for a payment sitting in the statement.
+     *
+     * <p>A negative lookahead rather than {@code \b}: the ids end in digits and letters, so
+     * {@code \b} between {@code "1"} and {@code "0"} is not a boundary at all. This asserts
+     * the id is not continued by a further alphanumeric character, while still allowing the
+     * separators and end-of-string that legitimately follow it.
+     */
+    private static final String ID_END = "(?![A-Za-z0-9])";
+
+    /**
      * The spec's three patterns over the bare token, plus a word-bounded match on
      * the full id. Deduplicated by pattern text (an id with no recognizable prefix
      * makes several of them identical) so a narration cannot be tested twice.
@@ -102,9 +124,9 @@ public class SettlementIdNarrationSource implements Hop2CandidateSource {
 
         String quotedBare = Pattern.quote(bare);
         Set<String> regexes = new LinkedHashSet<>();
-        regexes.add("STL[-]?\\s*" + quotedBare);
-        regexes.add("SETL[-]?\\s*" + quotedBare);
-        regexes.add("SETTLEMENT[:\\s]*" + quotedBare);
+        regexes.add("STL[-]?\\s*" + quotedBare + ID_END);
+        regexes.add("SETL[-]?\\s*" + quotedBare + ID_END);
+        regexes.add("SETTLEMENT[:\\s]*" + quotedBare + ID_END);
         regexes.add("\\b" + Pattern.quote(full) + "\\b");
 
         List<Pattern> patterns = new ArrayList<>(regexes.size());

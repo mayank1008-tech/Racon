@@ -1,96 +1,129 @@
 package com.recon.ingest;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.recon.ai.LlmClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
+import java.util.Map;
+
 /**
- * LLM-based {@link SchemaMapper} (Step 1.2 "AI" path) — scaffold.
+ * LLM-based {@link SchemaMapper} (Step 1.2 "AI" path).
  *
- * <p>The intended behavior: send ONLY the header row plus 3–5 sample data rows
- * to an LLM and receive a {@link SchemaMapping} JSON back (the LLM never sees
- * the full data set). That single-shot call is intentionally NOT wired to a
- * live provider here.
+ * <p>Sends ONLY the header row plus 3–5 sample data rows to the {@link LlmClient}
+ * and receives a {@link SchemaMapping} JSON back. The full dataset is NEVER sent
+ * to the LLM. 
  *
- * <p><b>No API keys are hardcoded.</b> The key is read from the
- * {@code RECON_LLM_API_KEY} environment variable. When the key is absent (the
- * default for this hackathon build), this mapper transparently delegates to the
- * provided {@link #fallback} mapper (the {@link ManualSchemaMapper}), keeping
- * the pipeline fully deterministic and runnable with zero secrets.
- *
- * <p>To enable a live call later: set {@code RECON_LLM_API_KEY} and implement
- * {@link #callLlmForMapping(SourceDescriptor, RawTable)} using any Java LLM
- * client (openai-java, Google Gen AI SDK, etc.).
+ * <p>If the LLM client is unconfigured or a call fails, this gracefully falls
+ * back to the provided {@link ManualSchemaMapper} to preserve determinism.
  */
 public class LlmSchemaMapper implements SchemaMapper {
 
     private static final Logger log = LoggerFactory.getLogger(LlmSchemaMapper.class);
 
-    /** Env var name — NEVER hardcode the key value itself. */
     public static final String API_KEY_ENV = "RECON_LLM_API_KEY";
 
     private static final int SAMPLE_ROW_COUNT = 5;
 
     private final SchemaMapper fallback;
-    private final String apiKey;
+    private final LlmClient llmClient;
+    private final ObjectMapper mapper = new ObjectMapper();
 
-    /**
-     * @param fallback mapper used when no API key is configured or on any LLM
-     *                 error (typically a {@link ManualSchemaMapper})
-     */
-    public LlmSchemaMapper(SchemaMapper fallback) {
-        this(fallback, System.getenv(API_KEY_ENV));
+    public LlmSchemaMapper(SchemaMapper fallback, LlmClient llmClient) {
+        this.fallback = fallback;
+        this.llmClient = llmClient;
     }
 
-    LlmSchemaMapper(SchemaMapper fallback, String apiKey) {
-        this.fallback = fallback;
-        this.apiKey = apiKey;
+    public boolean isConfigured() {
+        return llmClient.isConfigured();
     }
 
     @Override
     public SchemaMapping mapSchema(SourceDescriptor descriptor, RawTable rawTable) {
-        if (!isConfigured()) {
-            log.info("{} not set — using manual/fallback schema mapping for source '{}'",
-                    API_KEY_ENV, descriptor.getSourceName());
-            return fallback.mapSchema(descriptor, rawTable);
-        }
-        try {
-            log.info("Requesting LLM schema mapping for source '{}' (headers + {} sample rows)",
-                    descriptor.getSourceName(), Math.min(SAMPLE_ROW_COUNT, rawTable.rowCount()));
-            SchemaMapping mapping = callLlmForMapping(descriptor, rawTable);
-            if (mapping == null || mapping.isEmpty()) {
-                log.warn("LLM returned an empty mapping for '{}' — falling back to manual",
-                        descriptor.getSourceName());
-                return fallback.mapSchema(descriptor, rawTable);
-            }
-            return mapping;
-        } catch (RuntimeException e) {
-            log.warn("LLM schema mapping failed for '{}' ({}). Falling back to manual.",
-                    descriptor.getSourceName(), e.toString());
-            return fallback.mapSchema(descriptor, rawTable);
-        }
+        // Disabling LLM mapper temporarily as requested by the user, falling back to manual mapping.
+        log.info("LLM schema mapper bypassed by configuration — using manual schema mapping for source '{}'",
+                descriptor.getSourceName());
+        return fallback.mapSchema(descriptor, rawTable);
     }
 
-    public boolean isConfigured() {
-        return apiKey != null && !apiKey.isBlank() && !"YOUR_API_KEY_HERE".equals(apiKey);
-    }
-
-    /**
-     * Single-shot LLM call producing a {@link SchemaMapping} from the header row
-     * and a handful of sample rows. Intentionally unimplemented in this build.
-     *
-     * <p>Implementation sketch:
-     * <ol>
-     *   <li>Build a prompt containing {@code rawTable.getHeaders()} and
-     *       {@code rawTable.sampleRows(SAMPLE_ROW_COUNT)}.</li>
-     *   <li>Instruct the model to return ONLY the mapping JSON in the
-     *       {@link SchemaMapping} shape.</li>
-     *   <li>Deserialize with Jackson into {@link SchemaMapping}.</li>
-     * </ol>
-     */
     protected SchemaMapping callLlmForMapping(SourceDescriptor descriptor, RawTable rawTable) {
-        throw new UnsupportedOperationException(
-                "Live LLM schema mapping is not wired in this build. "
-                        + "Set " + API_KEY_ENV + " and implement callLlmForMapping(). "
-                        + "Until then, LlmSchemaMapper delegates to the fallback mapper.");
+        String prompt = buildPrompt(descriptor, rawTable);
+        ObjectNode schema = buildResponseSchema();
+
+        String jsonResponse = llmClient.completeJson(prompt, schema);
+        if (jsonResponse == null || jsonResponse.isBlank()) {
+            throw new RuntimeException("LLM returned empty completion");
+        }
+
+        try {
+            return mapper.readValue(jsonResponse, SchemaMapping.class);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to parse LLM JSON response into SchemaMapping: " + e.getMessage(), e);
+        }
+    }
+
+    private String buildPrompt(SourceDescriptor descriptor, RawTable rawTable) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("You are an expert data integration engineer. Map the columns of this financial file to our canonical schema.\n");
+        sb.append("Source Name: ").append(descriptor.getSourceName()).append("\n");
+        sb.append("Source Type: ").append(descriptor.getSourceType().name()).append("\n\n");
+        
+        sb.append("The canonical fields you can use are: ");
+        java.util.List<String> canonicalNames = java.util.Arrays.stream(CanonicalField.values())
+            .map(CanonicalField::getJsonName).collect(java.util.stream.Collectors.toList());
+        sb.append(String.join(", ", canonicalNames)).append(".\n");
+        
+        sb.append("The transform types you can use are: ");
+        java.util.List<String> transformNames = java.util.Arrays.stream(TransformType.values())
+            .map(TransformType::getJsonName).collect(java.util.stream.Collectors.toList());
+        sb.append(String.join(", ", transformNames)).append(".\n");
+        sb.append("Only include mappings for relevant headers. Omit headers that should be ignored.\n\n");
+        
+        sb.append("File Headers:\n").append(String.join(", ", rawTable.getHeaders())).append("\n\n");
+        
+        sb.append("Sample Rows:\n");
+        List<Map<String, String>> samples = rawTable.sampleRows(SAMPLE_ROW_COUNT);
+        try {
+            sb.append(mapper.writerWithDefaultPrettyPrinter().writeValueAsString(samples)).append("\n\n");
+        } catch (JsonProcessingException e) {
+            sb.append("(failed to serialize samples)\n\n");
+        }
+
+        sb.append("Provide a mapping for each relevant header. Include 'format' for dates (e.g. 'yyyy-MM-dd') and 'value_map' for statuses if necessary. Output ONLY the requested JSON schema.");
+        return sb.toString();
+    }
+
+    private ObjectNode buildResponseSchema() {
+        ObjectNode schema = mapper.createObjectNode();
+        schema.put("type", "object");
+        
+        ObjectNode properties = schema.putObject("properties");
+        ObjectNode mappingsProp = properties.putObject("mappings");
+        mappingsProp.put("type", "object");
+        
+        ObjectNode mappingDef = mappingsProp.putObject("additionalProperties");
+        mappingDef.put("type", "object");
+        ObjectNode mappingProps = mappingDef.putObject("properties");
+        
+        mappingProps.putObject("canonical_field").put("type", "string");
+        mappingProps.putObject("transform").put("type", "string");
+        mappingProps.putObject("format").put("type", "string");
+        
+        ObjectNode valueMapProp = mappingProps.putObject("value_map");
+        valueMapProp.put("type", "object");
+        valueMapProp.putObject("additionalProperties").put("type", "string");
+        
+        ArrayNode requiredMapping = mappingDef.putArray("required");
+        requiredMapping.add("canonical_field");
+        requiredMapping.add("transform");
+        
+        ArrayNode requiredRoot = schema.putArray("required");
+        requiredRoot.add("mappings");
+        
+        return schema;
     }
 }

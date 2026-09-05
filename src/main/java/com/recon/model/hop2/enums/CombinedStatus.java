@@ -23,5 +23,37 @@ public enum CombinedStatus {
     MATCHED_WITH_EXCEPTIONS,   // hop1 EXCEPTION        + hop2 CLEAN (either)
     MULTIPLE_EXCEPTIONS,       // hop1 EXCEPTION        + hop2 EXCEPTION
     EXCEPTION_AND_PENDING,     // hop1 EXCEPTION        + hop2 PENDING / OVERDUE
-    UNMATCHED                  // hop1 UNMATCHED        + hop2 NOT_APPLICABLE
+    UNMATCHED;                 // hop1 UNMATCHED        + hop2 NOT_APPLICABLE
+
+    /**
+     * Whether this verdict means the record reconciled — both hops clean, with no
+     * exception raised on either side.
+     *
+     * <p>The four {@code RECONCILED*} values are all successes. They differ only in how
+     * much of the arithmetic could be <i>verified</i>: a field the feed never supplied
+     * (a gateway that reports no per-row fee breakdown, say) leaves a check UNAVAILABLE
+     * rather than failed, and an unverifiable check is not a discrepancy. Treating
+     * anything short of {@link #FULLY_RECONCILED} as a break is the reason to state this
+     * once, here: a feed with one absent optional column would otherwise report every
+     * row it touched as an exception.
+     *
+     * <p>Deliberately excludes {@link #PENDING_SETTLEMENT} and {@link #OVERDUE_SETTLEMENT}.
+     * Those are clean on Hop 1 but the money has not arrived, so they are open items —
+     * not yet failures, definitely not reconciled.
+     */
+    public boolean isReconciled() {
+        return this == FULLY_RECONCILED
+                || this == RECONCILED_WITH_TOLERANCE
+                || this == RECONCILED_UNVERIFIED_FEES
+                || this == RECONCILED_UNVERIFIED;
+    }
+
+    /**
+     * Whether this verdict is an open item a human must action — the complement of
+     * {@link #isReconciled()}. This is the set Phase 3 explains and the exception queue
+     * lists.
+     */
+    public boolean isOpenItem() {
+        return !isReconciled();
+    }
 }

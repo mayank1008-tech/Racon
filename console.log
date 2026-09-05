@@ -1,0 +1,386 @@
+[[1;34mINFO[m] Scanning for projects...
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--------------------------< [0;36mcom.recon:recon[0;1m >---------------------------[m
+[[1;34mINFO[m] [1mBuilding recon 0.0.1-SNAPSHOT[m
+[[1;34mINFO[m]   from pom.xml
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m>>> [0;32mspring-boot:3.2.5:run[m [1m(default-cli)[0;1m > [0;1mtest-compile[m @ [36mrecon[0;1m >>>[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mresources:3.3.1:resources[m [1m(default-resources)[m @ [36mrecon[0;1m ---[m
+[[1;34mINFO[m] Copying 1 resource from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 9 resources from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mcompiler:3.11.0:compile[m [1m(default-compile)[m @ [36mrecon[0;1m ---[m
+[[1;34mINFO[m] Nothing to compile - all classes are up to date
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mresources:3.3.1:testResources[m [1m(default-testResources)[m @ [36mrecon[0;1m ---[m
+[[1;34mINFO[m] Copying 4 resources from src/test/resources to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mcompiler:3.11.0:testCompile[m [1m(default-testCompile)[m @ [36mrecon[0;1m ---[m
+[[1;34mINFO[m] Nothing to compile - all classes are up to date
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m<<< [0;32mspring-boot:3.2.5:run[m [1m(default-cli)[0;1m < [0;1mtest-compile[m @ [36mrecon[0;1m <<<[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot:3.2.5:run[m [1m(default-cli)[m @ [36mrecon[0;1m ---[m
+[[1;34mINFO[m] Attaching agents: []
+2026-09-05T15:49:36.539+05:30  INFO 37581 --- [           main] com.recon.Application                    : Starting Application using Java 17.0.20 with PID 37581 (/home/mayank-jain/IdeaProjects/Recon/target/classes started by mayank-jain in /home/mayank-jain/IdeaProjects/Recon)
+2026-09-05T15:49:36.541+05:30  INFO 37581 --- [           main] com.recon.Application                    : No active profile set, falling back to 1 default profile: "default"
+2026-09-05T15:49:37.178+05:30  INFO 37581 --- [           main] com.recon.Application                    : Started Application in 0.878 seconds (process running for 1.041)
+2026-09-05T15:49:37.180+05:30  INFO 37581 --- [           main] com.recon.demo.DemoRunner                : Starting console reconciliation run...
+2026-09-05T15:49:37.181+05:30  INFO 37581 --- [           main] com.recon.ingest.SourceRegistrar         : Ingesting source SourceDescriptor{sourceName='demo_ledger', sourceType=INTERNAL_LEDGER, filePath='/tmp/recon-demo1428779055761143742/ledger.json', fileFormat=JSON}
+2026-09-05T15:49:37.197+05:30  INFO 37581 --- [           main] com.recon.ingest.SourceRegistrar         : Parsed 100 raw rows (12 columns) for source 'demo_ledger'
+2026-09-05T15:49:37.197+05:30  INFO 37581 --- [           main] com.recon.ingest.LlmSchemaMapper         : Requesting LLM schema mapping for source 'demo_ledger' (headers + 5 sample rows)
+2026-09-05T15:49:42.309+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 5098 ms (2153 bytes)
+2026-09-05T15:49:42.334+05:30  INFO 37581 --- [           main] com.recon.ingest.LlmSchemaMapper         : LLM successfully mapped 11 columns for 'demo_ledger'
+2026-09-05T15:49:42.343+05:30  INFO 37581 --- [           main] c.recon.ingest.CanonicalRecordFactory    : Built 100 canonical records for source 'demo_ledger'
+2026-09-05T15:49:42.344+05:30  INFO 37581 --- [           main] com.recon.preprocess.PreMatchValidator   : Pre-match [demo_ledger]: 100 records | keys(order=100, payment=0, settlement=0, utr=0) | flags(dup=0, sign=1, date=0) | distinctAmounts=78
+2026-09-05T15:49:42.345+05:30  INFO 37581 --- [           main] com.recon.preprocess.RefundLinker        : Refund linking [demo_ledger]: keyBased=0, fuzzy=0, fuzzyAmbiguous=0, unlinked=0
+2026-09-05T15:49:42.345+05:30  INFO 37581 --- [           main] com.recon.ingest.SourceRegistrar         : Ingesting source SourceDescriptor{sourceName='demo_gateway', sourceType=PAYMENT_GATEWAY, filePath='/tmp/recon-demo1428779055761143742/gateway.csv', fileFormat=CSV}
+2026-09-05T15:49:42.351+05:30  INFO 37581 --- [           main] com.recon.ingest.SourceRegistrar         : Parsed 101 raw rows (19 columns) for source 'demo_gateway'
+2026-09-05T15:49:42.352+05:30  INFO 37581 --- [           main] com.recon.ingest.LlmSchemaMapper         : Requesting LLM schema mapping for source 'demo_gateway' (headers + 5 sample rows)
+2026-09-05T15:49:48.212+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 5857 ms (2535 bytes)
+2026-09-05T15:49:48.216+05:30  INFO 37581 --- [           main] com.recon.ingest.LlmSchemaMapper         : LLM successfully mapped 14 columns for 'demo_gateway'
+2026-09-05T15:49:48.225+05:30  INFO 37581 --- [           main] c.recon.ingest.CanonicalRecordFactory    : Built 101 canonical records for source 'demo_gateway'
+2026-09-05T15:49:48.226+05:30  INFO 37581 --- [           main] com.recon.preprocess.PreMatchValidator   : Pre-match [demo_gateway]: 101 records | keys(order=101, payment=101, settlement=101, utr=101) | flags(dup=0, sign=1, date=0) | distinctAmounts=79
+2026-09-05T15:49:48.226+05:30  INFO 37581 --- [           main] com.recon.preprocess.RefundLinker        : Refund linking [demo_gateway]: keyBased=0, fuzzy=0, fuzzyAmbiguous=0, unlinked=0
+2026-09-05T15:49:48.227+05:30  INFO 37581 --- [           main] com.recon.ingest.SourceRegistrar         : Ingesting source SourceDescriptor{sourceName='demo_bank', sourceType=BANK_STATEMENT, filePath='/tmp/recon-demo1428779055761143742/bank_statement.xlsx', fileFormat=EXCEL}
+2026-09-05T15:49:48.579+05:30  INFO 37581 --- [           main] com.recon.ingest.SourceRegistrar         : Parsed 94 raw rows (7 columns) for source 'demo_bank'
+2026-09-05T15:49:48.580+05:30  INFO 37581 --- [           main] com.recon.ingest.LlmSchemaMapper         : Requesting LLM schema mapping for source 'demo_bank' (headers + 5 sample rows)
+2026-09-05T15:49:51.595+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 3015 ms (1568 bytes)
+2026-09-05T15:49:51.596+05:30  INFO 37581 --- [           main] com.recon.ingest.LlmSchemaMapper         : LLM successfully mapped 6 columns for 'demo_bank'
+2026-09-05T15:49:51.597+05:30  INFO 37581 --- [           main] c.recon.ingest.CanonicalRecordFactory    : Built 94 canonical records for source 'demo_bank'
+2026-09-05T15:49:51.597+05:30  INFO 37581 --- [           main] com.recon.preprocess.PreMatchValidator   : Pre-match [demo_bank]: 94 records | keys(order=0, payment=0, settlement=94, utr=94) | flags(dup=0, sign=0, date=0) | distinctAmounts=85
+2026-09-05T15:49:51.598+05:30  INFO 37581 --- [           main] com.recon.preprocess.RefundLinker        : Refund linking [demo_bank]: keyBased=0, fuzzy=0, fuzzyAmbiguous=0, unlinked=0
+2026-09-05T15:49:51.598+05:30  INFO 37581 --- [           main] com.recon.pipeline.hop1.Hop1Pipeline     : === Hop 1 start: ledger='demo_ledger' (100 records), gateway='demo_gateway' (101 records) ===
+2026-09-05T15:49:51.599+05:30  INFO 37581 --- [           main] com.recon.pipeline.hop1.Hop1Pipeline     : Stage A: generated 118 candidate pairs across 100 ledger records
+2026-09-05T15:49:51.600+05:30  INFO 37581 --- [           main] com.recon.matching.GlobalAssigner        : Global assignment: 100 ledger records, 100 paired, 0 unpaired
+2026-09-05T15:49:51.600+05:30  INFO 37581 --- [           main] com.recon.matching.hop1.OrphanDetector   : Orphan detection: 1 unclaimed gateway records classified
+2026-09-05T15:49:51.603+05:30  INFO 37581 --- [           main] com.recon.pipeline.hop1.Hop1Pipeline     : === Hop 1 done: matchRate=87.00% (clean=87, exception=13, unmatched=0), orphans=1 ===
+2026-09-05T15:49:51.604+05:30  INFO 37581 --- [           main] com.recon.pipeline.hop2.Hop2Pipeline     : === Hop 2 start: 100 Hop 1 results, bank='demo_bank' (94 records), currentDate=2026-08-31 ===
+2026-09-05T15:49:51.605+05:30  INFO 37581 --- [           main] c.recon.matching.hop2.SettlementGrouper  : Step 2.5: 96 settlement groups covering 98 gateway records (1 unreconciled in 1 groups), 3 awaiting a batch, 0 ungroupable (no settlement_id)
+2026-09-05T15:49:51.624+05:30  INFO 37581 --- [           main] com.recon.pipeline.hop2.Hop2Pipeline     : Stage A: generated 149 candidate pairs across 96 settlement groups
+2026-09-05T15:49:51.626+05:30  INFO 37581 --- [           main] c.r.matching.hop2.Hop2GlobalAssigner     : Step 2.6 assignment: 96 settlement groups, 94 paired to bank, 2 unpaired
+2026-09-05T15:49:51.626+05:30  INFO 37581 --- [           main] c.r.matching.hop2.Hop2OrphanDetector     : Step 2.9: 0 unmatched bank credit lines
+2026-09-05T15:49:51.629+05:30  INFO 37581 --- [           main] com.recon.pipeline.hop2.Hop2Pipeline     : === Hop 2 done: matchRate=97.92% (clean=94, pending=0, overdue=0, exception=2), unbatched=3, ungroupable=0, bankOrphans=0 ===
+2026-09-05T15:49:51.630+05:30  INFO 37581 --- [           main] com.recon.ai.AiReviewService             : Phase 3: explaining top 10 of 19 exception case(s) with gemini-3.1-flash-lite
+2026-09-05T15:49:54.265+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 2633 ms (1650 bytes)
+2026-09-05T15:50:00.046+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 5770 ms (1617 bytes)
+2026-09-05T15:50:03.825+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 3774 ms (1635 bytes)
+2026-09-05T15:50:07.177+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 3350 ms (1665 bytes)
+2026-09-05T15:50:10.541+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 3360 ms (1608 bytes)
+2026-09-05T15:50:13.673+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 3129 ms (1799 bytes)
+2026-09-05T15:50:19.641+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 5964 ms (1767 bytes)
+2026-09-05T15:50:22.751+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 3108 ms (1748 bytes)
+2026-09-05T15:50:27.139+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 4379 ms (1767 bytes)
+2026-09-05T15:50:29.391+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 2250 ms (1954 bytes)
+2026-09-05T15:50:32.289+05:30  INFO 37581 --- [           main] com.recon.ai.GeminiLlmClient             : Gemini https://generativelanguage.googleapis.com/v1beta/interactions -> HTTP 200 in 2890 ms (2265 bytes)
+2026-09-05T15:50:32.293+05:30  INFO 37581 --- [           main] com.recon.engine.ReconEngine             : Run console complete: 295 records, hop1 87.00%, hop2 97.92%, 19 exception cases, 14447 ms deterministic
+
+============================================================
+ HOP 1 RECONCILIATION REPORT (Ledger → Gateway)
+============================================================
+ Ledger records : 100
+ Match rate     : 87.00%  (clean 87 / 100)
+ Status counts  : VERIFIED=87, UNVERIFIED=0, EXCEPTION=13, UNMATCHED=0
+ Gateway orphans: 1
+============================================================
+
+
+============================================================
+ HOP 2 RECONCILIATION REPORT (Settlement Group → Bank)
+============================================================
+ Settlement grps: 96  (covering 98 gateway records; 1 group(s) contain unreconciled captures)
+ Match rate     : 97.92%  (clean 94 / 96 groups)
+ Status counts  : VERIFIED=0, UNVERIFIED=94, PENDING=0, OVERDUE=0, EXCEPTION=2, N/A=0
+ Unbatched      : 3 gateway records (gateway reports no payout batch yet)
+ Ungroupable    : 0 gateway records (no settlement_id)
+ Bank orphans   : 0 unmatched credit lines
+
+------------------------------------------------------------
+ COMBINED STATUS (HOP 1 × HOP 2), per gateway record
+------------------------------------------------------------
+ Records        : 100
+   FULLY_RECONCILED             0
+   RECONCILED_WITH_TOLERANCE    82
+   RECONCILED_UNVERIFIED_FEES   0
+   RECONCILED_UNVERIFIED        0
+   PENDING_SETTLEMENT           0
+   OVERDUE_SETTLEMENT           0
+   SETTLEMENT_EXCEPTION         5
+   PARTIALLY_RECONCILED         0
+   MATCHED_WITH_EXCEPTIONS      13
+   MULTIPLE_EXCEPTIONS          0
+   EXCEPTION_AND_PENDING        0
+   UNMATCHED                    0
+============================================================
+
+
+============================================================
+ AI REVIEW LAYER (Phase 3)
+============================================================
+ Exception cases: 19  (total quantified exposure INR 528.50)
+ AI explanations: 10 of 19 cases  (top 10 by financial impact)
+ Model          : gemini-3.1-flash-lite
+
+------------------------------------------------------------
+ EXPLAINED CASES (ranked by quantified financial impact)
+------------------------------------------------------------
+
+  1. demo_gateway#91        INR 96.88          SETTLEMENT_EXCEPTION
+     hop1=CLEAN_VERIFIED   hop2=EXCEPTION            SETTLEMENT_MISSING
+     impact basis: SETTLEMENT_MISSING — the payout is unconfirmed, so the entire amount is at stake (net amount)
+     AI_REVIEW  severity=HIGH  root_cause=UNKNOWN
+     AI_REVIEW  explanation:The transaction was successfully processed and verified against the
+     AI_REVIEW             gateway, but the settlement batch has failed to appear in our bank
+     AI_REVIEW             records. Given that the settlement is now seven business days overdue, it
+     AI_REVIEW             indicates a failure in the banking system's disbursement process for this
+     AI_REVIEW             specific settlement ID.
+     AI_REVIEW  action:    Contact the payment gateway's support team with the UTR ACQ_ORD-H2-1 and
+     AI_REVIEW             settlement ID STL_ORD-H2-1 to initiate a bank tracer request.
+     AI_REVIEW  exposure:  The company is currently out of pocket for the net amount. This is
+     AI_REVIEW             potentially recoverable if the settlement was delayed or misrouted by the
+     AI_REVIEW             bank, provided the gateway confirms the funds were actually dispatched.
+
+  2. demo_gateway#92        INR 96.88          SETTLEMENT_EXCEPTION
+     hop1=CLEAN_VERIFIED   hop2=EXCEPTION            SETTLEMENT_MISSING
+     impact basis: SETTLEMENT_MISSING — the payout is unconfirmed, so the entire amount is at stake (net amount)
+     AI_REVIEW  severity=HIGH  root_cause=UNKNOWN
+     AI_REVIEW  explanation:The payment was successfully processed and confirmed by the gateway;
+     AI_REVIEW             however, the corresponding settlement batch has failed to clear into the
+     AI_REVIEW             company bank account. Despite the gateway records indicating a settlement
+     AI_REVIEW             date of 2026-08-01, the funds remain outstanding after 19 business days.
+     AI_REVIEW  action:    Initiate a formal inquiry with the payment gateway support team using the
+     AI_REVIEW             provided UTR (ACQ_ORD-H2-2) to trace the status of the missing settlement
+     AI_REVIEW             batch.
+     AI_REVIEW  exposure:  The company is currently out of pocket for the entire net amount. Recovery
+     AI_REVIEW             is likely contingent upon confirming the cause of the bank transfer
+     AI_REVIEW             failure with the gateway provider.
+
+  3. demo_gateway#98        INR 96.88          SETTLEMENT_EXCEPTION
+     hop1=CLEAN_VERIFIED   hop2=EXCEPTION            SETTLEMENT_NOT_YET_BATCHED
+     impact basis: SETTLEMENT_NOT_YET_BATCHED — the payout is unconfirmed, so the entire amount is at stake (net amount)
+     AI_REVIEW  severity=HIGH  root_cause=TIMING_LAG
+     AI_REVIEW  explanation:The payment was successfully captured on the gateway and verified against
+     AI_REVIEW             the ledger, but it has failed to transition to a batched status for
+     AI_REVIEW             settlement within the expected timeframe. The gateway record explicitly
+     AI_REVIEW             indicates the settlement ID is still pending despite the transaction
+     AI_REVIEW             occurring over a week ago.
+     AI_REVIEW  action:    Contact the payment processor's support team immediately to request a
+     AI_REVIEW             status update on the settlement batch for transaction G_ORD-H2-7, as it
+     AI_REVIEW             has exceeded the standard payout window.
+     AI_REVIEW  exposure:  The merchant is currently out of pocket for the net amount. This is
+     AI_REVIEW             expected to be recoverable once the gateway completes the batching
+     AI_REVIEW             process.
+
+  4. demo_gateway#101       INR 96.88          SETTLEMENT_EXCEPTION
+     hop1=CLEAN_VERIFIED   hop2=EXCEPTION            SETTLEMENT_NOT_YET_BATCHED
+     impact basis: SETTLEMENT_NOT_YET_BATCHED — the payout is unconfirmed, so the entire amount is at stake (net amount)
+     AI_REVIEW  severity=HIGH  root_cause=TIMING_LAG
+     AI_REVIEW  explanation:The transaction was successfully captured and matches our ledger records,
+     AI_REVIEW             but the payment processor has failed to move the transaction into a
+     AI_REVIEW             settlement batch. Although the gateway indicates a settlement date, the
+     AI_REVIEW             lack of an assigned settlement ID confirms the funds remain stuck in the
+     AI_REVIEW             processing pipeline past the expected window.
+     AI_REVIEW  action:    Contact the payment gateway's merchant support team to request a manual
+     AI_REVIEW             trace on the settlement status for this transaction ID and investigate why
+     AI_REVIEW             it has not been batched.
+     AI_REVIEW  exposure:  The merchant is currently out of pocket for the net amount. While the
+     AI_REVIEW             funds are not lost, they are inaccessible until the gateway completes the
+     AI_REVIEW             batching process.
+
+  5. demo_gateway#94        INR 96.88          n/a
+     hop1=n/a              hop2=n/a                  DUPLICATE_CHARGE_SUSPECTED
+     impact basis: gateway record with no ledger counterpart (DUPLICATE_CHARGE_SUSPECTED) — the entire amount is unreconciled (net amount)
+     AI_REVIEW  severity=HIGH  root_cause=SYSTEM_BUG
+     AI_REVIEW  explanation:A payment record from the gateway has been identified as an orphan because
+     AI_REVIEW             it shares an order ID with a transaction already processed in the ledger.
+     AI_REVIEW             This suggests a duplicate capture attempt or a system error causing the
+     AI_REVIEW             customer to be charged twice for the same order.
+     AI_REVIEW  action:    Verify the customer's transaction history for 'ORD-H2-4' in the order
+     AI_REVIEW             management system and confirm if a refund is required for the duplicate
+     AI_REVIEW             charge identified by the gateway.
+     AI_REVIEW  exposure:  The customer is currently overcharged, and the company holds these funds
+     AI_REVIEW             until a refund is issued; the amount is recoverable by initiating a
+     AI_REVIEW             reversal to the customer.
+
+  6. demo_gateway#82        INR 20.00          MATCHED_WITH_EXCEPTIONS
+     hop1=EXCEPTION        hop2=CLEAN_UNVERIFIED     AMOUNT_MISMATCH, UTR_IDENTITY_MISMATCH
+     impact basis: engine-computed delta on AMOUNT_MISMATCH
+     AI_REVIEW  severity=HIGH  root_cause=DATA_ENTRY_ERROR
+     AI_REVIEW  explanation:There is a significant discrepancy between the ledger and the gateway
+     AI_REVIEW             records where the gateway processed a higher gross amount than recorded in
+     AI_REVIEW             our books. Additionally, the UTR provided by the gateway does not match
+     AI_REVIEW             the UTR reported by the bank at the settlement level, suggesting an
+     AI_REVIEW             inconsistency in the payment identification or reporting trail.
+     AI_REVIEW  action:    Investigate why the transaction gross amount was captured as INR 100.00 in
+     AI_REVIEW             our ledger while the gateway processed INR 120.00, and reconcile the UTR
+     AI_REVIEW             mismatch between the gateway and bank records to confirm the actual
+     AI_REVIEW             settlement received.
+     AI_REVIEW  exposure:  The organization is out of pocket due to the recorded ledger amount being
+     AI_REVIEW             lower than the actual gateway transaction, and the recovery depends on
+     AI_REVIEW             verifying the true settlement amount versus the ledger entry.
+
+  7. demo_gateway#88        INR 7.76           SETTLEMENT_EXCEPTION
+     hop1=CLEAN_VERIFIED   hop2=EXCEPTION            SETTLEMENT_NOT_YET_BATCHED
+     impact basis: SETTLEMENT_NOT_YET_BATCHED — the payout is unconfirmed, so the entire amount is at stake (net amount)
+     AI_REVIEW  severity=HIGH  root_cause=TIMING_LAG
+     AI_REVIEW  explanation:The transaction was successfully recorded in the ledger and acknowledged
+     AI_REVIEW             by the gateway, but the settlement process has failed to batch at the bank
+     AI_REVIEW             level. Although the transaction occurred on 2026-08-15, the gateway
+     AI_REVIEW             continues to report a pending settlement status well beyond the expected
+     AI_REVIEW             processing window. This indicates a potential communication or technical
+     AI_REVIEW             stalling issue between the payment processor and the settling bank.
+     AI_REVIEW  action:    Contact the payment gateway's support team to request a trace on the
+     AI_REVIEW             settlement status of UTR ACQ_ORD-REF-DISC and verify if there is an
+     AI_REVIEW             underlying issue preventing the payout batch.
+     AI_REVIEW  exposure:  The company is temporarily out of pocket for the net amount. This is
+     AI_REVIEW             expected to be recovered once the gateway resolves the batching failure
+     AI_REVIEW             with the bank.
+
+  8. demo_gateway#81        INR 6.88           MATCHED_WITH_EXCEPTIONS
+     hop1=EXCEPTION        hop2=CLEAN_UNVERIFIED     FEE_OVERCHARGE, GST_ERROR, NET_AMOUNT_ERROR, FEE_ARITHMETIC_ERROR, UTR_IDENTITY_MISMATCH
+     impact basis: engine-computed delta on NET_VS_CONTRACT_MISMATCH
+     AI_REVIEW  severity=HIGH  root_cause=GATEWAY_FEE_ERROR
+     AI_REVIEW  explanation:The payment processor applied a significantly higher Merchant Discount
+     AI_REVIEW             Rate than expected, leading to a net settlement amount that falls short of
+     AI_REVIEW             our internal ledger expectations. Additionally, the UTR provided by the
+     AI_REVIEW             payment gateway does not match the UTR reported by the bank, suggesting a
+     AI_REVIEW             potential breakdown in the settlement identity verification process.
+     AI_REVIEW  action:    Initiate a dispute or inquiry with the payment gateway to reconcile the
+     AI_REVIEW             MDR discrepancy and verify the correct UTR for settlement STL_ORD-ARITH.
+     AI_REVIEW  exposure:  The company is out of pocket due to the unexpected fee deduction, and
+     AI_REVIEW             while the funds were received, the discrepancy in the net amount
+     AI_REVIEW             represents a permanent loss unless the fee overcharge is successfully
+     AI_REVIEW             clawed back from the gateway.
+
+  9. demo_gateway#76        INR 3.20           MATCHED_WITH_EXCEPTIONS
+     hop1=EXCEPTION        hop2=CLEAN_UNVERIFIED     FEE_OVERCHARGE, GST_ERROR, NET_AMOUNT_ERROR, UTR_IDENTITY_MISMATCH
+     impact basis: engine-computed delta on MDR_OVERCHARGE
+     AI_REVIEW  severity=MEDIUM  root_cause=GATEWAY_FEE_ERROR
+     AI_REVIEW  explanation:The payment processor applied a significantly higher merchant discount
+     AI_REVIEW             rate fee than what was recorded in our ledger, resulting in a net payout
+     AI_REVIEW             discrepancy. Additionally, the transaction bank UTR does not match the UTR
+     AI_REVIEW             provided by the gateway, preventing a full automated verification of the
+     AI_REVIEW             fund transfer. These discrepancies suggest a misalignment in fee structure
+     AI_REVIEW             or contract application with the gateway.
+     AI_REVIEW  action:    Contact the payment gateway representative to reconcile the MDR fee
+     AI_REVIEW             calculation for this transaction and clarify why the reported bank UTR
+     AI_REVIEW             differs from the gateway-provided UTR.
+     AI_REVIEW  exposure:  The organization is out of pocket due to the higher-than-expected fees
+     AI_REVIEW             deducted by the gateway, and the recovery of these funds depends on the
+     AI_REVIEW             outcome of the fee dispute.
+
+ 10. demo_gateway#79        INR 2.00           MATCHED_WITH_EXCEPTIONS
+     hop1=EXCEPTION        hop2=CLEAN_UNVERIFIED     TDS_ERROR, NET_AMOUNT_ERROR, UTR_IDENTITY_MISMATCH
+     impact basis: engine-computed delta on TDS_MISMATCH
+     AI_REVIEW  severity=MEDIUM  root_cause=DATA_ENTRY_ERROR
+     AI_REVIEW  explanation:A discrepancy occurred because the gateway deducted a higher Tax Deducted
+     AI_REVIEW             at Source (TDS) amount than was recorded in the ledger, resulting in a net
+     AI_REVIEW             payout that is lower than expected. Additionally, the UTR provided by the
+     AI_REVIEW             gateway does not match the UTR reported by the bank in the settlement,
+     AI_REVIEW             indicating a documentation mismatch despite the settlement amount being
+     AI_REVIEW             correct. The reconciliation engine flagged this due to the conflicting tax
+     AI_REVIEW             accounting and the unidentified transaction reference.
+     AI_REVIEW  action:    Verify the actual TDS amount withheld by the gateway via the merchant
+     AI_REVIEW             portal and reconcile the ledger tax entry accordingly. Contact the
+     AI_REVIEW             acquiring bank to clarify why the UTR reported on the bank statement does
+     AI_REVIEW             not align with the gateway-generated UTR.
+     AI_REVIEW  exposure:  The company is out of pocket due to the unexpected variance in TDS
+     AI_REVIEW             deduction, which may require manual adjustments to the tax records to
+     AI_REVIEW             ensure the amount is recoverable or properly accounted for.
+
+------------------------------------------------------------
+ REMAINING CASES — 9, deterministic verdicts only
+------------------------------------------------------------
+
+ MATCHED_WITH_EXCEPTIONS      9 case(s), INR 4.26 quantified
+     demo_gateway#80        INR 1.88           NET_AMOUNT_ERROR, FEE_ARITHMETIC_ERROR, UTR_IDENTITY_MISMATCH
+     demo_gateway#77        INR 1.70           FEE_UNDERCHARGE, GST_ERROR, NET_AMOUNT_ERROR, UTR_IDENTITY_MISMATCH
+     demo_gateway#78        INR 0.68           GST_ERROR, NET_AMOUNT_ERROR, UTR_IDENTITY_MISMATCH
+     demo_gateway#83        INR 0.00           STATUS_CONFLICT, UTR_IDENTITY_MISMATCH
+     demo_gateway#84        INR 0.00           STATUS_CONFLICT, UTR_IDENTITY_MISMATCH
+     ... and 4 more with the same status
+
+------------------------------------------------------------
+ BATCH SUMMARY
+------------------------------------------------------------
+     AI_REVIEW  health:    The overall reconciliation run shows a moderate health status with an
+     AI_REVIEW             87.00% match rate for ledger records and a 97.92% match rate for
+     AI_REVIEW             settlement batches. While a majority of records are reconciled with
+     AI_REVIEW             tolerance, the presence of various exception codes across both hops
+     AI_REVIEW             indicates a need for targeted operational review. The total quantified
+     AI_REVIEW             exposure remains relatively low at INR 528.50.
+     AI_REVIEW  systemic:  High frequency of hop2.utr_identity_mismatch, appearing in 13 exception
+     AI_REVIEW             cases.
+     AI_REVIEW  systemic:  Persistent data discrepancies in HOP 1, specifically hop1.net_amount_error
+     AI_REVIEW             which accounts for 6 exception cases.
+     AI_REVIEW  systemic:  Recurring GST and fee-related arithmetic errors suggesting potential
+     AI_REVIEW             configuration or calculation logic inconsistencies.
+     AI_REVIEW  recommend: Investigate the UTR identity mismatch logic to determine if the settlement
+     AI_REVIEW             bank is returning inconsistent transaction references.
+     AI_REVIEW  recommend: Review the net amount calculation logic in the ledger system to address
+     AI_REVIEW             the frequency of net_amount_error, gst_error, and fee_overcharge
+     AI_REVIEW             exceptions.
+     AI_REVIEW  recommend: Prioritize the resolution of the five settlement exceptions identified, as
+     AI_REVIEW             these contribute to the highest quantified exposures.
+     AI_REVIEW  recommend: Monitor the three captures awaiting a payout batch and the records marked
+     AI_REVIEW             as settlement_not_yet_batched to ensure they clear in the next settlement
+     AI_REVIEW             cycle.
+
+
+============================================================
+ MEASURED ACCURACY (vs. labelled ground truth)
+============================================================
+ Rows scored    : 100 distinct orders  (25 labelled anomalies, 75 expected clean)
+ Precision      : 100.00%   (16 correct of 16 flagged)
+ Recall         :  64.00%   (16 caught of 25 seeded)
+ F1             :  78.05%
+ Row accuracy   :  91.00%
+
+ Confusion      : TP=16  FN=9  FP=0  TN=75
+                  of the 9 FN, 2 were flagged but with a code that does not describe the seeded fault
+
+------------------------------------------------------------
+ MISSED — seeded anomaly the engine passed as clean  (7)
+------------------------------------------------------------
+  ORD-RETRY        two captures on one order — a retry, only one of which is real
+                   expected one of: PAYMENT_RETRY_AMBIGUITY
+                   engine reported: (nothing)
+  ORD-MISS-GW      ledger row the gateway never received
+                   expected one of: MISSING_IN_GATEWAY
+                   engine reported: (nothing)
+  ORD-H2-3         bank credited a different amount than the batch totals
+                   expected one of: SETTLEMENT_AMOUNT_MISMATCH
+                   engine reported: (nothing)
+  ORD-H2-5         payout arrived, but later than the settlement cycle allows
+                   expected one of: SETTLEMENT_DELAYED
+                   engine reported: (nothing)
+  ORD-H2-6         bank UTR does not match the one the gateway reported
+                   expected one of: UTR_IDENTITY_MISMATCH
+                   engine reported: (nothing)
+  ORD-H2-8         two bank credits are equally good matches for one batch
+                   expected one of: AMBIGUOUS_SETTLEMENT
+                   engine reported: (nothing)
+  ORD-H2-9         batch past its expected date but inside the missing threshold
+                   expected one of: SETTLEMENT_MISSING, SETTLEMENT_OVERDUE
+                   engine reported: (nothing)
+
+------------------------------------------------------------
+ MISDIAGNOSED — flagged, but not as the seeded fault  (2)
+------------------------------------------------------------
+  ORD-REF-DISC     refund amounts disagree between ledger and gateway
+                   expected one of: REFUND_DISCREPANCY
+                   engine reported: SETTLEMENT_NOT_YET_BATCHED
+  ORD-H2-4         refunds explain only part of the shortfall
+                   expected one of: SETTLEMENT_PARTIAL_MISMATCH, SETTLEMENT_AMOUNT_MISMATCH
+                   engine reported: STALE_LEDGER_STATUS, UNRECORDED_REFUND, PAYMENT_RETRY_AMBIGUITY, UTR_IDENTITY_MISMATCH
+============================================================
+
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] [1;32mBUILD SUCCESS[m
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] Total time:  57.579 s
+[[1;34mINFO[m] Finished at: 2026-09-05T15:50:32+05:30
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
